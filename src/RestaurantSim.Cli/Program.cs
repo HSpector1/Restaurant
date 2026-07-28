@@ -125,7 +125,13 @@ void HandleMenu(string[] p, List<MenuItem> menu)
         case "add":
         {
             int id = int.Parse(p[2]);
-            long price = p.Length > 3 ? (long)(double.Parse(p[3]) * 100) : world.Recipe(id).SuggestedPriceCents;
+            long price;
+            if (p.Length > 3)
+            {
+                if (!Money.TryParse(p[3], out var m)) { Console.WriteLine($"invalid price '{p[3]}' (use e.g. 12.50)"); break; }
+                price = m.Cents;
+            }
+            else price = world.Recipe(id).SuggestedPriceCents;
             menu.RemoveAll(m => m.RecipeId == id);
             menu.Add(new MenuItem(id, price));
             Console.WriteLine($"added {world.Recipe(id).Name} @ {new Money(price)}");
@@ -134,9 +140,10 @@ void HandleMenu(string[] p, List<MenuItem> menu)
         case "remove": menu.RemoveAll(m => m.RecipeId == int.Parse(p[2])); Console.WriteLine("removed"); break;
         case "price":
         {
-            int id = int.Parse(p[2]); long price = (long)(double.Parse(p[3]) * 100);
-            menu.RemoveAll(m => m.RecipeId == id); menu.Add(new MenuItem(id, price));
-            Console.WriteLine($"{world.Recipe(id).Name} price -> {new Money(price)}");
+            int id = int.Parse(p[2]);
+            if (!Money.TryParse(p[3], out var m)) { Console.WriteLine($"invalid price '{p[3]}' (use e.g. 12.50)"); break; }
+            menu.RemoveAll(x => x.RecipeId == id); menu.Add(new MenuItem(id, m.Cents));
+            Console.WriteLine($"{world.Recipe(id).Name} price -> {m}");
             break;
         }
         default: Console.WriteLine("menu add|remove|price ..."); break;
