@@ -31,9 +31,10 @@ public static class TextReport
     {
         var sb = new StringBuilder();
         sb.AppendLine("FORECAST (committed before service; immutable):");
-        sb.AppendLine($"  Expected covers:       {f.ExpectedCovers}");
+        sb.AppendLine($"  Demand opportunity:    {f.DemandOpportunity} covers (best case if all completed)");
+        sb.AppendLine($"  Expected covers:       {f.ExpectedCovers} (completed, after peaking & walkouts)");
         sb.AppendLine($"  Expected revenue:      {f.ExpectedRevenue}");
-        sb.AppendLine($"  Expected contribution: {f.ExpectedContribution}   band [{f.ContributionLow} .. {f.ContributionHigh}]  (confidence {Pct(f.ConfidenceBp)})");
+        sb.AppendLine($"  Expected contribution: {f.ExpectedContribution}   low-confidence range [{f.ContributionLow} .. {f.ContributionHigh}]  ({Pct(f.ConfidenceBp)} confidence)");
         sb.AppendLine("  Key assumptions:");
         foreach (var a in f.KeyAssumptions) sb.AppendLine($"    - {a}");
         return sb.ToString();
@@ -82,7 +83,7 @@ public static class TextReport
         sb.AppendLine($"  {r.BottleneckCause}");
         var most = r.MostProfitableRecipeId > 0 ? w.Recipe(r.MostProfitableRecipeId).Name : "n/a";
         var least = r.LeastUsefulRecipeId > 0 ? w.Recipe(r.LeastUsefulRecipeId).Name : "n/a";
-        sb.AppendLine($"  Most profitable dish: {most}   Least useful dish: {least}   Highest-pressure station: {r.HighestPressureStation}");
+        sb.AppendLine($"  Most profitable dish: {most}   Least useful dish: {least}   Busiest station: {r.HighestPressureStation} (a condition, not necessarily the primary loss)");
         sb.AppendLine($"  checksum: {r.Checksum:X16}");
         return sb.ToString();
     }

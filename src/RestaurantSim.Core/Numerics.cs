@@ -27,6 +27,41 @@ public readonly struct Money : IEquatable<Money>, IComparable<Money>
     /// <summary>Apply basis points (10,000 = 100%) with explicit integer rounding.</summary>
     public Money ApplyBp(int bp) => new(FixedMath.MulDivRound(Cents, bp, FixedMath.Bp));
 
+    /// <summary>
+    /// Parse a price like "12", "12.3", "12.30", "$12.30", ".5", "5." to EXACT integer cents, with no
+    /// binary floating point (the old CLI used double.Parse and lost a cent on inputs like 0.29 -> 28).
+    /// Rejects fractional cents, NaN/Infinity, scientific notation, negatives, thousands separators, and
+    /// signs. Culture-invariant.
+    /// </summary>
+    public static bool TryParse(string? s, out Money money)
+    {
+        money = Zero;
+        if (string.IsNullOrWhiteSpace(s)) return false;
+        s = s.Trim();
+        if (s.Length > 0 && s[0] == '$') s = s.Substring(1).Trim();
+        if (s.Length == 0) return false;
+        foreach (char c in s) if (!(c >= '0' && c <= '9') && c != '.') return false; // digits and one dot only
+
+        string dollars, cents;
+        int dot = s.IndexOf('.');
+        if (dot < 0) { dollars = s; cents = "00"; }
+        else
+        {
+            if (s.IndexOf('.', dot + 1) >= 0) return false; // more than one dot
+            dollars = s.Substring(0, dot);
+            cents = s.Substring(dot + 1);
+            if (cents.Length > 2) return false;             // fractional cent -> reject
+            cents = cents.PadRight(2, '0');
+        }
+        if (dollars.Length == 0) dollars = "0"; // ".50"
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var none = System.Globalization.NumberStyles.None;
+        if (!long.TryParse(dollars, none, inv, out long d)) return false;
+        if (!long.TryParse(cents, none, inv, out long c2)) return false;
+        money = new Money(d * 100 + c2);
+        return true;
+    }
+
     public bool Equals(Money other) => Cents == other.Cents;
     public override bool Equals(object? o) => o is Money m && Equals(m);
     public override int GetHashCode() => Cents.GetHashCode();
