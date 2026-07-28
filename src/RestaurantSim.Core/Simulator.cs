@@ -1,6 +1,12 @@
 namespace RestaurantSim.Core;
 
-public sealed record SimOptions(bool CaptureLog = false);
+public sealed record SimOptions(bool CaptureLog = false)
+{
+    /// <summary>Opt-in diagnostic: if non-null, the simulator appends each dish id at the moment it is
+    /// dequeued from its station, so a test can assert FIFO service order. Off by default; recording it
+    /// touches no authoritative state and does not affect the checksum.</summary>
+    public List<long>? DequeueTrace { get; init; }
+}
 
 /// <summary>
 /// The authoritative M0 service simulator. Fixed one-minute timestep, integer-only, seeded streams,
@@ -83,6 +89,7 @@ public sealed class ServiceSimulator
         int menuSize = menuRecipes.Count;
         int avgPrep = menuSize == 0 ? 0 : (int)FixedMath.MulDivRound(menuRecipes.Sum(r => (long)r.PrepComplexity), 1, menuSize);
         int complexityPenaltyBp = Tuning.ComplexityBp(menuSize, avgPrep);
+        long menuMedianPrice = MedianPrice(plan.Menu); // for menu-positioning coherence (§10.6)
 
         // --- Stations & crew ---
         var stations = new St[Stations.Count];
@@ -170,7 +177,7 @@ public sealed class ServiceSimulator
                     case PState.Browsing:
                         if (t >= p.BrowseReady)
                         {
-                            OrderDishes(world, plan, menu, p, ref nextDishId, rng, stations, complexityPenaltyBp);
+                            OrderDishes(world, plan, menu, p, ref nextDishId, rng, stations, complexityPenaltyBp, menuMedianPrice);
                             if (p.Dishes.Count == 0) { p.State = PState.NoOrder; p.LeaveMin = t; seatsFree += p.Size; }
                             else { p.State = PState.Cooking; p.OrderMin = t; }
                         }
@@ -224,6 +231,7 @@ public sealed class ServiceSimulator
                         var d = st.Queue.Dequeue();
                         d.Started = true; d.EmpId = cook.Id;
                         st.Slots[s] = d;
+                        options.DequeueTrace?.Add(d.Id); // diagnostic only; FIFO order assertion
                     }
                     var dish = st.Slots[s];
                     if (dish != null)
@@ -297,7 +305,7 @@ public sealed class ServiceSimulator
     }
 
     private void OrderDishes(M0World world, ServicePlan plan, Dictionary<int, long> menu, Party p,
-        ref long nextDishId, RngStreams rng, St[] stations, int complexityPenaltyBp)
+        ref long nextDishId, RngStreams rng, St[] stations, int complexityPenaltyBp, long menuMedianPrice)
     {
         var seg = world.Segment(p.Seg);
         var choice = rng.For(RngStream.Choice, p.Id);
@@ -306,29 +314,37 @@ public sealed class ServiceSimulator
         for (int cover = 0; cover < p.Size; cover++)
         {
             // main (always attempted)
-            var main = PickBest(byCourse, Course.Main, seg, menu, 60, ref choice);
+            var main = PickBest(byCourse, Course.Main, seg, menu, 60, ref choice, menuMedianPrice);
             if (main == null) continue; // this cover finds no acceptable main
             AddDish(world, p, main, menu, ref nextDishId, stations, complexityPenaltyBp);
             // starter
             if (choice.Chance(seg.StarterProbBp, FixedMath.Bp))
             {
-                var st = PickBest(byCourse, Course.Starter, seg, menu, 20, ref choice);
+                var st = PickBest(byCourse, Course.Starter, seg, menu, 20, ref choice, menuMedianPrice);
                 if (st != null) AddDish(world, p, st, menu, ref nextDishId, stations, complexityPenaltyBp);
             }
             // dessert
             if (choice.Chance(seg.DessertProbBp, FixedMath.Bp))
             {
-                var de = PickBest(byCourse, Course.Dessert, seg, menu, 20, ref choice);
+                var de = PickBest(byCourse, Course.Dessert, seg, menu, 20, ref choice, menuMedianPrice);
                 if (de != null) AddDish(world, p, de, menu, ref nextDishId, stations, complexityPenaltyBp);
             }
         }
+    }
+
+    /// <summary>Median menu price (upper-middle for even counts), for menu-positioning coherence.</summary>
+    private static long MedianPrice(IReadOnlyList<MenuItem> items)
+    {
+        if (items.Count == 0) return 0;
+        var prices = items.Select(m => m.PriceCents).OrderBy(x => x).ToList();
+        return prices[prices.Count / 2];
     }
 
     // Weighted-probabilistic choice: diners spread across acceptable dishes by utility (appeal x price
     // fit), rather than everyone ordering the single best dish. This spreads station load realistically
     // and is why a one-standout menu concentrates pressure while a coherent menu balances it.
     private static RecipeDef? PickBest(Dictionary<Course, List<RecipeDef>> byCourse, Course course,
-        SegmentDef seg, Dictionary<int, long> menu, int budgetSharePct, ref SplitMix64 choice)
+        SegmentDef seg, Dictionary<int, long> menu, int budgetSharePct, ref SplitMix64 choice, long menuMedianPrice)
     {
         if (!byCourse.TryGetValue(course, out var list) || list.Count == 0) return null;
         long shareBudget = seg.BudgetPerCoverCents * budgetSharePct / 100;
@@ -344,6 +360,13 @@ public sealed class ServiceSimulator
             int novelty = 1000 - Math.Abs(seg.NoveltyPreference - r.PrepComplexity);
             int u = (int)FixedMath.MulDivRound((long)appeal * priceFit, 1, FixedMath.Bp) + novelty / 40;
             long w = u < MinOrderUtility ? 0 : (long)u * u; // square sharpens preference but still spreads
+            // menu-positioning coherence: a dish priced far above the menu's own median tier is ordered
+            // less (diner skepticism), scaled by segment. Exactly identity at/below the threshold ratio.
+            if (w > 0)
+            {
+                int coherenceBp = Tuning.CoherenceWeightBp(price, menuMedianPrice, seg.PriceSensitivityBp);
+                if (coherenceBp != FixedMath.Bp) w = FixedMath.MulDivRound(w, coherenceBp, FixedMath.Bp);
+            }
             weights[i] = w; total += w;
         }
         if (total <= 0) return null;
@@ -482,8 +505,29 @@ public sealed class ServiceSimulator
             empUtil.Add(new EmployeeUtil(empId, e.Name, asg, util));
         }
 
-        // causal summary
-        var (bottleneck, pressureStation) = DiagnoseBottleneck(sc, plan, demandGenerated, served, lostCap, lostWait, stOut, complexityPenaltyBp);
+        // causal summary — attribute the PRIMARY loss by MEASURED lost contribution per channel, using
+        // this service's own marginal contribution-per-cover as the estimate. Utilization is reported as
+        // a SECONDARY operational warning only; a busy station is a condition, not proof of the largest loss.
+        int lostSeatCovers = parties.Where(p => p.State == PState.WalkedSeat).Sum(p => p.Size);
+        int lostWaitCovers = parties.Where(p => p.State == PState.WalkedFood).Sum(p => p.Size);
+        int lostMenuCovers = parties.Where(p => p.State == PState.NoOrder).Sum(p => p.Size);
+        long cpc = covers == 0 ? 0 : contribution.Cents / covers;
+        long cpcFloored = Math.Max(0, cpc);                 // a loss-making marginal cover is not a "business loss"
+        int avgSizeX1000 = served == 0 ? 0 : (int)((long)covers * 1000 / served);
+        int compedCount = parties.Where(p => p.State == PState.Paid).SelectMany(p => p.Dishes).Count(d => d.Failed);
+        long compLossCents = parties.Where(p => p.State == PState.Paid).SelectMany(p => p.Dishes)
+            .Where(d => d.Failed).Sum(d => menu[d.Recipe.Id]);
+        // Weak demand = ABNORMALLY low conversion (menu/pricing repelling visits), not normal attrition.
+        // Only the shortfall below ~70% of the market's potential counts, so a well-fitted 62%-converting
+        // menu is not misread as "weak demand".
+        int weakDemandParties = Math.Max(0, sc.ExpectedArrivals * 7 / 10 - demandGenerated);
+        int weakDemandCovers = (int)((long)weakDemandParties * Math.Max(1000, avgSizeX1000) / 1000);
+        long seatLoss = lostSeatCovers * cpcFloored;
+        long kitchenLoss = lostWaitCovers * cpcFloored + compLossCents;
+        long menuLoss = lostMenuCovers * cpcFloored;
+        long weakLoss = weakDemandCovers * cpcFloored;
+        var (primaryCause, bottleneck, pressureStation) = DiagnoseBottleneck(sc, demandGenerated, cpcFloored,
+            seatLoss, kitchenLoss, menuLoss, weakLoss, lostCap, lostWait, lostMenu, compedCount, compLossCents, stOut, avgTicketTime);
         int mostProfit = dishOut.Count == 0 ? -1 : dishOut.OrderByDescending(d => d.Contribution.Cents).ThenBy(d => d.RecipeId).First().RecipeId;
         int leastUseful = dishOut.Count == 0 ? -1 : dishOut.OrderBy(d => d.Delivered == 0 ? long.MinValue : d.Contribution.Cents).ThenBy(d => d.RecipeId).First().RecipeId;
         int overallSat = covers == 0 ? 0 : (int)(parties.Where(p => p.State == PState.Paid).Sum(p => (long)p.SatOverall * p.Size) / covers);
@@ -496,7 +540,7 @@ public sealed class ServiceSimulator
             revenue, ingredientCost, labor, overhead, contribution,
             avgTicketTime, serviceFailures, complexityPenaltyBp,
             dishOut, segOut, stOut, empUtil,
-            bottleneck, mostProfit, leastUseful, pressureStation, overallSat, checksum, log);
+            primaryCause, bottleneck, mostProfit, leastUseful, pressureStation, overallSat, checksum, log);
     }
 
     private static void ComputeSatisfaction(M0World world, Party p)
@@ -525,30 +569,67 @@ public sealed class ServiceSimulator
     private static int Meet(int actual, int expected)
         => FixedMath.Clamp(650 + (actual - expected) * 700 / 1000, 40, 1000);
 
-    private static (string, StationId) DiagnoseBottleneck(MarketScenario sc, ServicePlan plan,
-        int demand, int served, int lostCap, int lostWait, List<StationOutcome> st, int complexityBp)
+    private const int LateTicketMinutes = 25; // above this, the busiest station is judged to have delayed orders
+
+    // Two-tier attribution: TIER 1 ranks channels by measured lost CONTRIBUTION (comparable cents);
+    // TIER 2 reports the busiest station as a condition/warning, never as the primary loss on its own.
+    private static (string primaryCause, string text, StationId busiest) DiagnoseBottleneck(
+        MarketScenario sc, int demandGenerated, long cpcFloored,
+        long seatLoss, long kitchenLoss, long menuLoss, long weakLoss,
+        int lostCap, int lostWait, int lostMenu, int compedCount, long compLossCents,
+        List<StationOutcome> st, int avgTicketMin)
     {
         var peak = st.OrderByDescending(s => s.UtilizationBp).ThenBy(s => (int)s.Id).First();
-        // pressure scores
-        int seatPressure = lostCap * 100;
-        int servicePressure = lostWait * 120;
-        int stationPressure = peak.UtilizationBp >= 8800 ? (peak.UtilizationBp - 6000) + peak.PeakQueue * 100 : 0;
-        int demandShort = demand < served + lostCap + lostWait + 1 ? 0 : 0;
-        int weakDemand = (served + lostCap + lostWait) * 100 < sc.ExpectedArrivals * 45 ? (sc.ExpectedArrivals * 45 - (served + lostCap + lostWait) * 100) : 0;
-        int complexityPressure = complexityBp >= 2500 ? complexityBp : 0;
 
-        int max = Math.Max(Math.Max(seatPressure, servicePressure), Math.Max(stationPressure, Math.Max(weakDemand, complexityPressure)));
-        if (max == 0) return ("Balanced service: no single dominating constraint. Demand met within capacity.", peak.Id);
-        if (max == stationPressure)
-            return ($"Kitchen bottleneck at the {peak.Id} station: {peak.UtilizationBp / 100}% utilized with a peak queue of {peak.PeakQueue} tickets. Add capacity there or move that station's dishes off the menu.", peak.Id);
-        if (max == servicePressure)
-            return ($"Service bottleneck: {lostWait} parties walked out waiting for food. Front-of-house and/or kitchen throughput could not keep pace with seated demand.", peak.Id);
-        if (max == seatPressure)
-            return ($"Seating/capacity bottleneck: {lostCap} parties left the door for lack of a seat in time. Seats or table turns limited covers.", peak.Id);
-        if (max == weakDemand)
-            return ("Weak demand: the dining room was not the limit. Menu fit and/or pricing kept attempted visits low for this market. Reconsider prices or the menu's appeal to this district.", peak.Id);
-        return ($"Menu-complexity pressure: a broad, prep-heavy menu added {complexityBp / 100}% to ticket work and mistakes. A tighter menu would run faster and cleaner.", peak.Id);
+        // Choose the primary channel by MEASURED harm. When the service earns positive marginal
+        // contribution, rank by lost contribution (covers not captured x cpc, plus comped revenue).
+        // When it is loss-making (cpc <= 0) the contribution estimate is meaningless, so rank by raw
+        // lost-party/dish COUNTS so an operational problem is still named without comp-cents dominating.
+        // Deterministic tie order: seating, kitchen, menu-fit, weak-demand.
+        string cause;
+        if (cpcFloored > 0)
+        {
+            long maxLoss = Math.Max(Math.Max(seatLoss, kitchenLoss), Math.Max(menuLoss, weakLoss));
+            if (maxLoss == 0) cause = "none";
+            else if (seatLoss == maxLoss) cause = "seating";
+            else if (kitchenLoss == maxLoss) cause = "kitchen";
+            else if (menuLoss == maxLoss) cause = "menu-fit";
+            else cause = "weak-demand";
+        }
+        else
+        {
+            int maxCount = Math.Max(Math.Max(lostCap, lostWait + compedCount), Math.Max(lostMenu, weakDemandCount(sc, demandGenerated)));
+            if (maxCount == 0) cause = "none";
+            else if (lostCap == maxCount) cause = "seating";
+            else if (lostWait + compedCount == maxCount) cause = "kitchen";
+            else if (lostMenu == maxCount) cause = "menu-fit";
+            else cause = "weak-demand";
+        }
+
+        string busyStr = $"the {peak.Id} station ran at {peak.UtilizationBp / 100}% (peak queue {peak.PeakQueue})";
+        bool busyDelayed = avgTicketMin > LateTicketMinutes && lostWait > 0;
+
+        string primary = cause switch
+        {
+            "seating" => $"Primary loss: seating turned away {lostCap} parties at the door (~{new Money(seatLoss)} of lost contribution). More seats or faster table turns would recover the most.",
+            "kitchen" => $"Primary loss: the kitchen could not keep pace — {lostWait} parties walked out waiting and {compedCount} dishes were comped (~{new Money(kitchenLoss)} of lost contribution). {Cap(busyStr)} was the tightest point.",
+            "menu-fit" => $"Primary loss: {lostMenu} seated parties found nothing acceptable to order (~{new Money(menuLoss)} of lost contribution). The menu does not fit this market's tastes or prices.",
+            "weak-demand" => $"Primary loss: weak demand — only {demandGenerated} parties attempted a visit versus roughly {sc.ExpectedArrivals} the market could yield. Menu appeal or pricing kept people away.",
+            _ => "Balanced service: demand was met within capacity with no dominant loss channel.",
+        };
+
+        // Secondary operational warning — only when it adds information beyond the primary line.
+        string secondary = "";
+        if (cause != "kitchen" && cause != "none")
+            secondary = $" Secondary: {busyStr}{(busyDelayed ? ", and it delayed some orders" : " — high utilization, but not the largest loss")}.";
+
+        return (cause, primary + secondary, peak.Id);
     }
+
+    private static int weakDemandCount(MarketScenario sc, int demandGenerated)
+        => Math.Max(0, sc.ExpectedArrivals * 7 / 10 - demandGenerated);
+
+    private static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
 
     private static ulong ComputeChecksum(Money rev, Money ing, Money lab, Money oh, Money contr,
         int served, int covers, int lostCap, int lostWait, int lostMenu, int fails, int ticket, int sat,

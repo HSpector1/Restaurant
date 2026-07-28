@@ -10,9 +10,9 @@ _Value-heavy, high-volume, price-sensitive, small parties, early peak. Rewards f
 
 | Strategy | median contrib | p10 | p90 | loss% | avg covers | avg sat | avg ticket | win% |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|
-| Focused Value | $304.15 | $29.25 | $551.95 | 8% | 93 | 531 | 16m | 76% |
+| Focused Value | $304.15 | $29.25 | $551.95 | 8% | 93 | 531 | 16m | 74% |
 | Premium Craft | -$51.88 | -$387.76 | $325.66 | 56% | 21 | 767 | 15m | 16% |
-| Broad Menu | -$393.50 | -$887.00 | $37.00 | 87% | 77 | 561 | 20m | 5% |
+| Broad Menu | -$282.00 | -$761.50 | $142.50 | 78% | 82 | 559 | 20m | 7% |
 | Overcapacity | -$789.00 | -$929.00 | -$662.00 | 100% | 22 | 537 | 20m | 0% |
 | Understaffed | -$528.00 | -$615.00 | -$448.50 | 100% | 12 | 506 | 22m | 0% |
 | Balanced Competent | -$408.00 | -$726.00 | -$1.00 | 90% | 66 | 570 | 20m | 1% |
@@ -29,11 +29,11 @@ _Mid-budget social diners in groups, multi-course, moderate patience. Rewards a 
 | Strategy | median contrib | p10 | p90 | loss% | avg covers | avg sat | avg ticket | win% |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|
 | Focused Value | $519.50 | $114.85 | $723.05 | 3% | 101 | 582 | 18m | 42% |
-| Premium Craft | $361.90 | -$538.82 | $1334.24 | 31% | 58 | 639 | 24m | 43% |
-| Broad Menu | -$66.00 | -$781.00 | $622.00 | 55% | 89 | 584 | 23m | 7% |
+| Premium Craft | $361.90 | -$538.82 | $1334.24 | 31% | 58 | 639 | 24m | 42% |
+| Broad Menu | $93.00 | -$600.00 | $706.50 | 42% | 95 | 581 | 23m | 10% |
 | Overcapacity | -$572.50 | -$843.50 | -$326.00 | 100% | 37 | 578 | 21m | 0% |
 | Understaffed | -$480.00 | -$607.50 | -$354.50 | 100% | 17 | 514 | 25m | 0% |
-| Balanced Competent | $42.00 | -$540.50 | $655.50 | 48% | 87 | 609 | 21m | 7% |
+| Balanced Competent | $42.00 | -$540.50 | $655.50 | 48% | 87 | 609 | 21m | 6% |
 | Overpriced Weak Execution | -$899.10 | -$1077.60 | -$694.20 | 100% | 5 | 374 | 29m | 0% |
 | Station Bottleneck | -$626.00 | -$807.50 | -$402.00 | 100% | 21 | 624 | 20m | 0% |
 | Intentionally Bad | -$394.60 | -$488.80 | -$293.80 | 100% | 7 | 517 | 23m | 0% |
@@ -48,7 +48,7 @@ _High-budget enthusiasts, lower volume, high quality expectations, patient. Rewa
 |---|--:|--:|--:|--:|--:|--:|--:|--:|
 | Focused Value | $246.95 | $80.95 | $411.30 | 2% | 63 | 633 | 13m | 0% |
 | Premium Craft | $1031.68 | $161.14 | $1754.74 | 6% | 68 | 612 | 24m | 74% |
-| Broad Menu | $556.50 | -$100.50 | $930.00 | 11% | 88 | 586 | 23m | 11% |
+| Broad Menu | $547.00 | -$38.00 | $945.50 | 12% | 88 | 587 | 23m | 11% |
 | Overcapacity | -$20.50 | -$424.00 | $486.50 | 52% | 51 | 561 | 22m | 0% |
 | Understaffed | -$336.00 | -$498.50 | -$171.00 | 98% | 22 | 466 | 27m | 0% |
 | Balanced Competent | $484.50 | $191.50 | $743.00 | 0% | 78 | 642 | 18m | 13% |

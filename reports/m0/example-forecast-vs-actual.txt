@@ -17,15 +17,16 @@ PLAN: Balanced Competent
     Tom     -> FrontOfHouse
 
 FORECAST (committed before service; immutable):
-  Expected covers:       139
-  Expected revenue:      $3843.35
-  Expected contribution: $1980.52   band [$1330.29 .. $2630.75]  (confidence 76%)
+  Demand opportunity:    139 covers (best case if all completed)
+  Expected covers:       117 (completed, after peaking & walkouts)
+  Expected revenue:      $2757.35
+  Expected contribution: $1069.86   low-confidence range [-$679.40 .. $1916.92]  (55% confidence)
   Key assumptions:
     - Conversion of attempted visits: 61% (menu fit & pricing vs this market).
-    - Expected attempted parties: 58 (~139 covers at mean size 2.4).
-    - Binding constraint at commit: attempted demand (market/pricing).
-    - Expected served covers: 139; expected check/cover: $27.65.
+    - Demand opportunity (best case): ~139 covers if every seated party completed; binding ceiling = attempted demand (market/pricing).
+    - Realization: ~84% complete after peaking & walkouts -> ~117 EXPECTED covers (check/cover $27.65).
     - Menu complexity load: +7% ticket work.
+    - Confidence is deliberately LOW: pre-service cannot see execution failures, patience walkouts, or peak-minute crowding; the range is wide and skewed low.
 
 SERVICE LOG (sampled):
   t=  0  seated= 0  queue= 0  cooking= 0  tickets[Cold:0 Saute:0 Grill:0 Pastry:0]  rev=$0.00
@@ -46,8 +47,8 @@ SERVICE LOG (sampled):
 
 ====== POST-SERVICE AUTOPSY  [social-dinner] Balanced Competent  seed 700042 ======
 FORECAST vs ACTUAL:
-  Covers:       forecast   139   actual   123
-  Contribution: forecast  $1980.52   actual   $546.50   diff -$1434.02
+  Covers:       forecast   117   actual   123
+  Contribution: forecast  $1069.86   actual   $546.50   diff -$523.36
 
 DEMAND FUNNEL:
   Attempted parties (after market/pricing): 69
@@ -84,7 +85,7 @@ BY STATION (utilization / peak queue / dishes / staff):
   Pastry   util   14%  peakQ   1  dishes   30  staff 1
 
 CAUSAL SUMMARY:
-  Service bottleneck: 15 parties walked out waiting for food. Front-of-house and/or kitchen throughput could not keep pace with seated demand.
-  Most profitable dish: Fish & Chips   Least useful dish: Cheese Plate   Highest-pressure station: Grill
+  Primary loss: the kitchen could not keep pace — 15 parties walked out waiting and 56 dishes were comped (~$965.52 of lost contribution). The Grill station ran at 76% (peak queue 17) was the tightest point.
+  Most profitable dish: Fish & Chips   Least useful dish: Cheese Plate   Busiest station: Grill (a condition, not necessarily the primary loss)
   checksum: 7C4703D4A5375AF5
 

@@ -37,7 +37,7 @@ This is not a convention that relies on discipline; it is a build gate:
 
 **Positive**
 
-- Cross-machine determinism is achievable and checkable. With no binary floats deciding outcomes, the FNV-1a checksum is stable across CPUs and OSes.
+- Cross-machine determinism is *designed for and checkable*, not yet proven (audit M7). With no binary floats deciding outcomes, the FNV-1a checksum is **expected** to be stable across CPUs and OSes, but this is **verified only in the tested environment** so far (macOS/arm64, Debug+Release, repeated and reversed-insertion-order runs). Cross-OS/arch remains an OPEN ITEM until the golden fixtures run on a second platform. See DETERMINISM-CONTRACT.md.
 - Money is exact. There is no fractional-cent drift, ever; the ledger reconciles to the cent.
 - Rounding is centralized and documented. `MulDivRound` is the single rounding authority, so behaviour cannot silently vary between call sites.
 

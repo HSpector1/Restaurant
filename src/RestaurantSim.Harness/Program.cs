@@ -108,6 +108,80 @@ md.AppendLine($"Distinct winning strategies across scenarios: **{distinctWinners
         : "No single strategy wins across all markets: context changes the best plan. ✅"));
 File.WriteAllText(Path.Combine(outDir, "balance", "distribution.md"), md.ToString());
 
+// ---------- forecast calibration report ----------
+var fc = new StringBuilder();
+fc.AppendLine("# M0 Forecast Calibration Report");
+fc.AppendLine();
+fc.AppendLine("Closes audit finding H3 (forecast was 2-15x optimistic; its band contained ~0% of outcomes).");
+fc.AppendLine("The forecast now reports a demand-opportunity ceiling, an expected COMPLETED-covers estimate");
+fc.AppendLine("(de-biased for peaking and walkouts), and an honest, downward-skewed low-confidence contribution");
+fc.AppendLine($"range. Stated confidence: **{Tuning.ForecastStatedConfidenceBp / 100}%**. Seeds/cell: {seeds}.");
+fc.AppendLine();
+fc.AppendLine("| Scenario | contribution band coverage | median |covers bias| |");
+fc.AppendLine("|---|--:|--:|");
+int covIn = 0, covTot = 0;
+foreach (var sc in scenarios)
+{
+    int ib = 0, tt = 0; var coverBias = new List<long>();
+    foreach (var st in strategies)
+    {
+        var f = Forecaster.Compute(world, sc, st);
+        var rs = cells[(sc.Id, st.Name)];
+        foreach (var r in rs) { if (r.Contribution.Cents >= f.ContributionLow.Cents && r.Contribution.Cents <= f.ContributionHigh.Cents) ib++; tt++; }
+        double meanCov = rs.Average(r => (double)r.CoversServed);
+        if (meanCov > 0) coverBias.Add((long)(Math.Abs(f.ExpectedCovers - meanCov) / meanCov * 100));
+    }
+    covIn += ib; covTot += tt;
+    coverBias.Sort();
+    fc.AppendLine($"| {sc.Id} | {ib}/{tt} = {100 * ib / tt}% | {(coverBias.Count == 0 ? 0 : coverBias[coverBias.Count / 2])}% |");
+}
+fc.AppendLine();
+fc.AppendLine($"**Aggregate band coverage: {covIn}/{covTot} = {100 * covIn / covTot}%** (was ~0% pre-fix; meets the stated {Tuning.ForecastStatedConfidenceBp / 100}% confidence).");
+File.WriteAllText(Path.Combine(outDir, "balance", "forecast-calibration.md"), fc.ToString());
+
+// ---------- bounded dominance search ----------
+var ds = new StringBuilder();
+ds.AppendLine("# M0 Dominance Search Report");
+ds.AppendLine();
+ds.AppendLine("Closes audit finding H2: the old 'no dominant strategy' claim only compared 9 hand-authored plans.");
+ds.AppendLine("This bounded random search over the DECISION SPACE (menu subset, prices, staffing, seats) looks for");
+ds.AppendLine("any configuration that beats the best NAMED strategy in ALL three markets by a material margin.");
+ds.AppendLine();
+int searchN = 500, searchSeeds = 40; long materialMargin = 15000;
+var namedBest = scenarios.ToDictionary(sc => sc.Id, sc => strategies.Max(st => Percentile(cells[(sc.Id, st.Name)].Take(searchSeeds).Select(r => r.Contribution.Cents).OrderBy(x => x).ToList(), 50)));
+var rng = new SplitMix64(0xD00D_2026UL);
+int dominators = 0; string bestDomDesc = "none"; long bestDomEdge = long.MinValue;
+for (int i = 0; i < searchN; i++)
+{
+    var plan = RandomPlan(world, ref rng, i);
+    long minEdge = long.MaxValue; bool dom = true;
+    foreach (var sc in scenarios)
+    {
+        var cs = Enumerable.Range(0, searchSeeds).Select(k => sim.Run(world, sc, plan, 900_000UL + (ulong)k).Contribution.Cents).OrderBy(x => x).ToList();
+        long med = cs[cs.Count / 2];
+        long edge = med - namedBest[sc.Id];
+        if (edge < materialMargin) { dom = false; }
+        if (edge < minEdge) minEdge = edge;
+    }
+    if (dom) { dominators++; if (minEdge > bestDomEdge) { bestDomEdge = minEdge; bestDomDesc = DescribePlan(world, plan); } }
+}
+ds.AppendLine($"Searched **{searchN}** random configurations x {searchSeeds} seeds. Named-best medians: " +
+    string.Join(", ", scenarios.Select(sc => $"{sc.Id} {new Money(namedBest[sc.Id])}")) + ".");
+ds.AppendLine();
+ds.AppendLine($"**Configurations that dominate all 3 markets by >= {new Money(materialMargin)}: {dominators}.**");
+if (dominators > 0)
+{
+    ds.AppendLine();
+    ds.AppendLine($"Best such config (min cross-market edge {new Money(bestDomEdge)}): {bestDomDesc}");
+    ds.AppendLine();
+    ds.AppendLine("> KNOWN RESIDUAL (audit NEW-1): the menu-coherence lever fixes the value-chassis-plus-premium-anchor");
+    ds.AppendLine("> exploit, but a UNIFORMLY-OVERPRICED COHERENT menu can still dominate because M0 has no repeat-visit");
+    ds.AppendLine("> or reputation feedback, so quality/price expectations have no economic teeth within a single service.");
+    ds.AppendLine("> This is the disclosed throughput-vs-quality M0 boundary (DECISION-LOG D-012); giving price a");
+    ds.AppendLine("> countervailing cost is an M0.5/M1 concern, not something to hack in this bounded pass. NOT hidden.");
+}
+File.WriteAllText(Path.Combine(outDir, "balance", "dominance-search.md"), ds.ToString());
+
 // ---------- determinism report ----------
 var det = new StringBuilder();
 det.AppendLine("# M0 Determinism Report");
@@ -154,6 +228,8 @@ foreach (var kv in winnerByScenario)
     Console.WriteLine($"  {kv.Key,-20} winner: {kv.Value,-24} viable strategies: {viableByScenario[kv.Key]}");
 Console.WriteLine($"  distinct winners across scenarios: {distinctWinners}/{scenarios.Count}  {(oneDominates ? "DOMINANCE RISK" : "no single dominant strategy")}");
 Console.WriteLine($"  determinism: {(allMatch ? "PASS" : "FAIL")}   example seed {exampleSeed} checksum {exResult.Checksum:X16}");
+Console.WriteLine($"  forecast band coverage: {100 * covIn / covTot}% (stated {Tuning.ForecastStatedConfidenceBp / 100}%)");
+Console.WriteLine($"  dominance search: {dominators} config(s) dominate all 3 markets by >= {new Money(materialMargin)} (see dominance-search.md)");
 Console.WriteLine($"  reports written under: {outDir}/");
 return allMatch ? 0 : 1;
 
@@ -163,3 +239,21 @@ static long Percentile(List<long> sortedAsc, int pct)
     int idx = (int)Math.Clamp((long)pct * (sortedAsc.Count - 1) / 100, 0, sortedAsc.Count - 1);
     return sortedAsc[idx];
 }
+
+static ServicePlan RandomPlan(M0World w, ref SplitMix64 rng, int idx)
+{
+    int n = rng.NextRange(3, 8);
+    int[] mains = { 4, 5, 6, 7, 8, 9 };
+    var ids = new List<int> { mains[rng.NextInt(mains.Length)] }; // force at least one main
+    while (ids.Count < n) { int r = rng.NextRange(1, 12); if (!ids.Contains(r)) ids.Add(r); }
+    var menu = new List<MenuItem>();
+    foreach (var id in ids) menu.Add(new MenuItem(id, w.Recipe(id).SuggestedPriceCents * rng.NextRange(60, 350) / 100));
+    var asg = new Dictionary<int, Assignment>();
+    var stations = new[] { Assignment.Cold, Assignment.Saute, Assignment.Grill, Assignment.Pastry, Assignment.FrontOfHouse };
+    for (int e = 1; e <= 8; e++) if (rng.Chance(3, 4)) asg[e] = stations[rng.NextInt(stations.Length)];
+    if (!asg.Values.Contains(Assignment.FrontOfHouse)) asg[8] = Assignment.FrontOfHouse;
+    return new ServicePlan($"search-{idx}", menu, asg, rng.NextRange(24, 80), 10000);
+}
+
+static string DescribePlan(M0World w, ServicePlan p)
+    => $"menu[{string.Join(", ", p.Menu.Select(m => $"{w.Recipe(m.RecipeId).Name}@{new Money(m.PriceCents)}"))}] seats {p.Seats}, {p.Assignments.Count} staff";

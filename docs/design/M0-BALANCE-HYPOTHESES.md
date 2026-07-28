@@ -52,3 +52,30 @@ mechanism that makes "the menu is the strategy" pay off beyond a single night.
 ## Stop / rewrite triggers (from the contract) — none tripped
 No strategy dominates all markets; poor strategies fail; the economy produces both real losses and real
 profits; menu complexity creates real pressure; premium/price/capacity/menu-size are each not always best.
+
+---
+
+## Post-correction update (audit bounded correction pass, 2026-07-28)
+
+The independent audit refuted the bare claim "no dominant strategy." Two corrections + one disclosure:
+
+- **H2 fixed (menu incoherence exploit).** A discovered `Value Chassis + Premium Anchor` hybrid used to
+  dominate all three markets. A **menu-positioning coherence** lever (master plan §10.6) now makes a dish
+  priced far above the menu's own median tier less likely to be ordered, scaled by segment — **exactly zero
+  below a 2.0x-median threshold** so the three golden fixtures are byte-identical. After the fix the hybrid
+  **loses lunch and social** and is viable only in the enthusiast market (regression-locked in
+  `DominanceRegressionTests`). The distribution of the 9 named strategies is unchanged (still 2/3 distinct
+  winners).
+- **Dominance is now SEARCHED, not asserted.** The harness runs a bounded random search over the decision
+  space (`reports/balance/dominance-search.md`), so the claim is tested against the space, not 9 points.
+- **NEW-1 disclosed (not hidden).** The search still finds **one** residual dominator: a *uniformly
+  overpriced coherent* menu (e.g. Chicken@$52, Scallops@$41). Its prices are near its own median, so the
+  coherence lever correctly does not touch it. It dominates because M0 has **no repeat-visit / reputation
+  feedback**, so price and quality expectations have no economic teeth within a single service (the same
+  boundary as DECISION-LOG D-012). Strengthening price elasticity would change the Focused Value golden
+  (its burger is already slightly over the value budget), so it is **deferred to M0.5**, not hacked here.
+
+**Honest scoped claim:** *No single NAMED strategy wins every market (2/3 distinct winners), the menu-
+incoherence exploit is fixed, and one price-elasticity exploit remains — a manifestation of the disclosed
+no-repeat-visit M0 boundary, deferred to M0.5.* This is a fair basis for the M0 gate; it is not the
+unqualified "dominance ruled out."

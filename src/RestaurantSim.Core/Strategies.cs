@@ -20,6 +20,18 @@ public static class M0Strategies
         BalancedCompetent(w), OverpricedWeakExecution(w), StationBottleneck(w), IntentionallyBad(w),
     };
 
+    // Regression fixture for the audit's H2 finding: a cheap value chassis with a high-margin Ribeye
+    // anchor. Before the menu-coherence fix it dominated ALL three markets; it must now be viable in at
+    // most one, never dominant. Preserved so the dominance can never silently return. Not in All().
+    public static ServicePlan ValueChassisPremiumAnchor(M0World w) => new("Value Chassis + Premium Anchor",
+        new[] { new MenuItem(6, 5200), new MenuItem(9, 1400), new MenuItem(1, 800), new MenuItem(10, 700) },
+        new Dictionary<int, Assignment>
+        {
+            { 3, Assignment.Grill }, { 1, Assignment.Grill }, { 5, Assignment.Grill },
+            { 6, Assignment.Cold }, { 4, Assignment.Pastry }, { 8, Assignment.FrontOfHouse },
+        },
+        58, 10000);
+
     // Small fast value menu, lean cheap staff, high throughput, low prices.
     public static ServicePlan FocusedValue(M0World w) => Plan("Focused Value",
         new[] { Item(w, 1, 9500), Item(w, 4, 9500), Item(w, 8, 9500), Item(w, 9, 9500) },

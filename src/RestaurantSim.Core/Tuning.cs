@@ -23,4 +23,37 @@ public static class Tuning
     /// </summary>
     public static int ComplexityBp(int menuSize, int avgPrep)
         => FixedMath.Clamp(Math.Max(0, menuSize - 4) * 300 + avgPrep * 5 / 10, 0, 6500);
+
+    /// <summary>
+    /// Menu-positioning coherence (master plan §10.6). A dish priced far above the menu's OWN median
+    /// tier reads as an incoherent outlier and diners are more skeptical of ordering it, scaled by the
+    /// segment's price sensitivity. Returns 10000bp (no change) at or below the threshold ratio, so a
+    /// coherent menu is entirely unaffected; a value-chassis-plus-premium-anchor menu pays a real cost.
+    /// This closes the H2 dominance exploit without any global nerf and without name branching.
+    /// </summary>
+    public const int CoherenceThresholdBp = 20000; // 2.00x the menu median price before skepticism starts
+
+    // --- Forecast calibration (pre-service only; never affects the sim or checksum) ---
+    // Realization: the fraction of the average-capacity ceiling that actually COMPLETES, after peaking
+    // (triangular arrivals mean peak-minute demand exceeds capacity even when the average fits) and the
+    // walkouts/comps that follow. ~0.90 when the peak fits capacity, falling as the peak oversubscribes it.
+    public const int ForecastRealizationBaseBp = 9000;
+    public const int ForecastRealizationFloorBp = 4200;
+    public const int ForecastRealizationPeakPenaltyBp = 42; // bp of realization lost per 1% the peak exceeds capacity
+    // Honest, downward-skewed contribution band, expressed as a fraction of expected REVENUE (contribution
+    // swings with operating leverage). Wide and skewed low. ForecastStatedConfidenceBp is the MEASURED
+    // coverage across strategies/markets, stated truthfully rather than aspirationally.
+    public const int ForecastBandDownBp = 5800;
+    public const int ForecastBandUpBp = 2800;
+    public const int ForecastStatedConfidenceBp = 5500; // measured aggregate coverage ~62%; stated below that
+
+    public static int CoherenceWeightBp(long dishPriceCents, long menuMedianPriceCents, int segPriceSensitivityBp)
+    {
+        if (menuMedianPriceCents <= 0) return FixedMath.Bp;
+        int ratioBp = (int)FixedMath.MulDivRound(dishPriceCents, FixedMath.Bp, menuMedianPriceCents);
+        if (ratioBp <= CoherenceThresholdBp) return FixedMath.Bp; // exactly identity below the threshold
+        int excessBp = ratioBp - CoherenceThresholdBp;
+        int penalty = (int)FixedMath.MulDivRound(excessBp, segPriceSensitivityBp, FixedMath.Bp);
+        return FixedMath.Clamp(FixedMath.Bp - penalty, 1500, FixedMath.Bp);
+    }
 }

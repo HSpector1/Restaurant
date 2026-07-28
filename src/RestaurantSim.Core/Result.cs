@@ -2,12 +2,13 @@ namespace RestaurantSim.Core;
 
 /// <summary>Immutable pre-service forecast. Computed only from pre-commit information; never recomputed.</summary>
 public sealed record ForecastSnapshot(
-    int ExpectedCovers,
+    int DemandOpportunity,     // best-case covers if every seated party completed (the average-capacity ceiling)
+    int ExpectedCovers,        // expected COMPLETED covers after peaking + walkouts (the realistic estimate)
     Money ExpectedRevenue,
     Money ExpectedContribution,
     Money ContributionLow,
     Money ContributionHigh,
-    int ConfidenceBp,          // 0..10000, higher = tighter band
+    int ConfidenceBp,          // stated confidence the actual falls within [Low, High]
     IReadOnlyList<string> KeyAssumptions);
 
 public sealed record DishOutcome(
@@ -56,7 +57,8 @@ public sealed record ServiceResult(
     IReadOnlyList<StationOutcome> StationsOut,
     IReadOnlyList<EmployeeUtil> Employees,
     // causal summary
-    string BottleneckCause,
+    string PrimaryLossCause,   // "seating" | "kitchen" | "menu-fit" | "weak-demand" | "none" — ranked by measured lost contribution
+    string BottleneckCause,    // full two-tier human text: primary business loss + secondary operational warning
     int MostProfitableRecipeId,
     int LeastUsefulRecipeId,
     StationId HighestPressureStation,

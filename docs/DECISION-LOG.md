@@ -5,6 +5,42 @@ consequences, owner, and conditions to revisit. Newest first.
 
 ---
 
+### 2026-07-28 · D-019 · NEW-1 residual dominator (uniform overprice) disclosed, deferred to M0.5
+- **Status:** open finding · **Owner:** owners
+- **Decision:** The dominance search still finds one cross-market dominator: a uniformly-overpriced coherent
+  menu. It stems from M0 having no repeat-visit/reputation teeth on price/quality (same root as [[D-012]]).
+  Strengthening price elasticity would change the Focused Value golden, so it is NOT fixed in the bounded
+  pass. Disclosed in `reports/balance/dominance-search.md`; recommended for M0.5 calibration.
+- **Revisit:** M0.5 (price elasticity) or M1 (reputation/repeat visits).
+
+### 2026-07-28 · D-018 · Audit correction: docs corrected to "same-environment determinism verified"
+- **Status:** locked · **Decision:** DETERMINISM-CONTRACT and ADR-002 no longer assert cross-OS byte-identity
+  as fact; cross-OS/arch is designed-for but unverified (matches CURRENT-STATE). (audit M7)
+
+### 2026-07-28 · D-017 · Audit correction: forecast recalibrated + honestly labeled (H3)
+- **Status:** locked · **Decision:** Forecast reports demand-opportunity ceiling, expected COMPLETED covers
+  (de-biased via a peaking realization factor + comp haircut), and a downward-skewed low-confidence
+  contribution range whose stated confidence (55%) is met by measured coverage (~61%). Forecaster is
+  pre-service only; the sim/checksum are unchanged.
+
+### 2026-07-28 · D-016 · Audit correction: menu-coherence lever defuses the H2 dominant hybrid
+- **Status:** locked · **Decision:** A dish priced far above the menu's own median tier is ordered less
+  (skepticism), scaled by segment, exactly zero below 2.0x median so the three golden fixtures are
+  byte-identical (master plan §10.6 coherence). No name branching, no global nerf.
+
+### 2026-07-28 · D-015 · Audit correction: causal autopsy attributes by measured lost contribution (H1)
+- **Status:** locked · **Decision:** Two-tier report — primary loss ranked by lost contribution per channel
+  (seating/kitchen/menu-fit/weak-demand, count-based fallback when loss-making); busiest station is a
+  secondary operational warning. Removes the arbitrary 88%-util flip. Checksum-excluded, so goldens hold.
+
+### 2026-07-28 · D-014 · Audit correction: exact integer-cents CLI price parsing (M4)
+- **Status:** locked · **Decision:** `Money.TryParse` (no `double`, InvariantCulture, rejects fractional
+  cents/NaN/scientific/negatives). Removes the last float from an authoritative-value path.
+
+### 2026-07-28 · D-013 · Audit correction: stronger test guards (M5/M6)
+- **Status:** locked · **Decision:** Direct FIFO behavioral test (dequeue-order inversions) + labor-value
+  test; no-float reflection guard widened to static fields + properties.
+
 ### 2026-07-28 · D-012 · Balance signal: throughput dominates a single service (honest M0 finding)
 - **Status:** locked (as a finding, not a change)
 - **Decision:** Record that, in M0's single-service scope, covers-served is the dominant profit lever and
