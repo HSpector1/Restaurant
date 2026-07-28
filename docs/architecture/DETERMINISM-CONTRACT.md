@@ -9,7 +9,13 @@ determinism actually hard. The single biggest threat is binary floating-point. T
 removes it from the authoritative core.
 
 > **Rule:** The authoritative simulation is a pure function of `(initial state, seed, commands)`.
-> Given the same three, it produces byte-identical end state on any machine, any OS, any run.
+> Given the same three, it produces byte-identical end state on **repeated runs in the same environment**.
+>
+> **Verification status (audit M7):** repeated-run, insertion-order, and Debug/Release determinism are
+> **verified** in the tested environment (macOS / arm64 / .NET 8.0.423) via the golden checksums and the
+> determinism tests. Cross-operating-system and cross-architecture determinism are **designed for** (the
+> core is integer-only, uses no platform RNG and no wall clock) but remain **unverified** until the golden
+> fixtures are run on a second OS/arch. Do not state cross-OS reproducibility as an established fact.
 
 ---
 

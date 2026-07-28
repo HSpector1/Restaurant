@@ -7,7 +7,13 @@
 > a doc is a timestamp, not a contract — verify against reality first.
 
 ## The single next authorized action
-**Owner + independent reviewer close the M0 gate.** Specifically:
+**Independent reviewer RE-CHECKS the bounded correction pass** (branch `fix/m0-audit-corrections`), then
+owners run the human playtests. Re-check specifically: (1) the causal autopsy no longer flips on the 88%
+util boundary and attributes the primary loss correctly (see `AttributionTests` + `PRE-FIX-AUDIT-EVIDENCE`);
+(2) the forecast band coverage meets its stated confidence and labels are honest; (3) the coherence lever
+kept the three golden checksums byte-identical and the hybrid is no longer a cross-market dominator; (4) the
+**NEW-1** residual (uniform-overprice exploit) is disclosed, not hidden, and the owner accepts deferring it
+to M0.5; (5) M4/M5/M6/M7 fixes; (6) determinism, accounting, and scope remain intact. Then:
 
 1. **Independent reviewer** (not the Builder): clone fresh, run the tests and the harness with their own
    tooling, try to break determinism, and confirm M0 stayed in scope (nothing from the non-goals list, no
