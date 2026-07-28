@@ -1,0 +1,15 @@
+Copyright (c) 2026 the project owners (Howard and Aaron). All rights reserved.
+
+This repository and its contents are proprietary and confidential. This is a
+commercial game project in pre-production. No license is granted to use, copy,
+modify, distribute, sublicense, or create derivative works from any part of this
+repository, except by the copyright holders or with their express written
+permission.
+
+Third-party dependencies remain under their own licenses. Third-party art, audio,
+and animation assets are recorded for provenance in docs/assets/ but restricted or
+paid source assets are deliberately NOT included in this repository. See
+docs/assets/ASSET-QUARANTINE.md and docs/assets/LICENSE-POLICY.md.
+
+"Restaurant Empire" is used here only as a description of design lineage. It is not
+the final product name and its branding is not reused. See docs/product/ for naming.

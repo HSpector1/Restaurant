@@ -1,0 +1,49 @@
+# --- .NET build artifacts ---
+bin/
+obj/
+*.user
+*.suo
+.vs/
+[Dd]ebug/
+[Rr]elease/
+artifacts/
+*.nupkg
+project.lock.json
+
+# --- Rider / VS Code ---
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# --- macOS ---
+.DS_Store
+.AppleDouble
+Icon?
+
+# --- Local env / secrets ---
+*.env
+.env
+*.local
+
+# --- Asset quarantine (defense in depth) ---
+# Restricted / paid / binary source assets must NEVER be committed to this public repo.
+# Provenance is tracked in docs/assets/ as text; the binaries stay out.
+*.zip
+*.fbx
+*.FBX
+*.blend
+*.blend1
+*.glb
+*.gltf
+*.tga
+*.psd
+*.wav
+*.mp3
+*.ogg
+/assets-quarantine/
+/vendor-assets/
+
+# --- Local scratch ---
+/scratch/
+/tmp/
+*.log
