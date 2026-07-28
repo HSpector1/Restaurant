@@ -29,6 +29,54 @@ public class NumericsTests
     }
 }
 
+public class MoneyParseTests
+{
+    [Theory]
+    [InlineData("12", 1200)]
+    [InlineData("12.3", 1230)]
+    [InlineData("12.30", 1230)]
+    [InlineData("$12.30", 1230)]
+    [InlineData("0.29", 29)]     // the old double.Parse produced 28
+    [InlineData("19.99", 1999)]  // the old double.Parse produced 1998
+    [InlineData(".5", 50)]
+    [InlineData("5.", 500)]
+    public void TryParse_accepts_and_preserves_exact_cents(string input, long cents)
+    {
+        Assert.True(Money.TryParse(input, out var m));
+        Assert.Equal(cents, m.Cents);
+    }
+
+    [Theory]
+    [InlineData("12.345")]  // fractional cent
+    [InlineData("1.005")]
+    [InlineData("NaN")]
+    [InlineData("Infinity")]
+    [InlineData("-5")]
+    [InlineData("1e3")]     // scientific
+    [InlineData("1,00")]    // thousands / locale comma
+    [InlineData("")]
+    [InlineData("12.3.4")]
+    public void TryParse_rejects_invalid_or_ambiguous_input(string input)
+        => Assert.False(Money.TryParse(input, out _));
+}
+
+public class LaborCostTests
+{
+    [Fact]
+    public void Labor_cost_equals_the_sum_of_working_employee_wages()
+    {
+        var w = M0Content.World();
+        var plan = M0Strategies.BalancedCompetent(w);
+        var r = new ServiceSimulator().Run(w, M0Content.Scenario("social-dinner"), plan, 700042);
+
+        // independent recomputation from the plan + fixtures
+        long expected = plan.Assignments.Where(kv => kv.Value != Assignment.Off)
+            .Sum(kv => w.Employee(kv.Key).WageCents);
+        Assert.Equal(expected, r.LaborCost.Cents);
+        Assert.Equal(60500, r.LaborCost.Cents); // Balanced Competent crew {2,3,4,5,6,7,8} = $605.00
+    }
+}
+
 public class RngIsolationTests
 {
     [Fact]

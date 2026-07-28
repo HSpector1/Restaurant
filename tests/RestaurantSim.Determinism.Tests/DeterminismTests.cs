@@ -47,18 +47,50 @@ public class NumericStrategyTests
 {
     /// <summary>The determinism contract bans binary floating point from authoritative state.</summary>
     [Fact]
-    public void No_authoritative_field_in_Core_uses_float_double_or_decimal()
+    public void No_authoritative_member_in_Core_uses_float_double_or_decimal()
     {
+        // Widened per audit M6: scans INSTANCE and STATIC fields AND properties (the old guard scanned
+        // only instance fields, so a static double or a double property slipped through). Note: this is
+        // reflection over member types; it does not inspect method bodies / locals (that would need a
+        // Roslyn analyzer). No-float in local computations is upheld by the Core source scan below.
         var asm = typeof(ServiceSimulator).Assembly;
         var banned = new[] { typeof(float), typeof(double), typeof(decimal) };
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
         var offenders = new List<string>();
         foreach (var type in asm.GetTypes())
         {
-            foreach (var f in type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
-                if (banned.Contains(f.FieldType))
-                    offenders.Add($"{type.FullName}.{f.Name} : {f.FieldType.Name}");
+            foreach (var f in type.GetFields(flags))
+                if (banned.Contains(f.FieldType)) offenders.Add($"field {type.FullName}.{f.Name} : {f.FieldType.Name}");
+            foreach (var p in type.GetProperties(flags))
+                if (banned.Contains(p.PropertyType)) offenders.Add($"property {type.FullName}.{p.Name} : {p.PropertyType.Name}");
         }
-        Assert.True(offenders.Count == 0, "float/double/decimal in authoritative Core fields:\n" + string.Join("\n", offenders));
+        Assert.True(offenders.Count == 0, "float/double/decimal in authoritative Core members:\n" + string.Join("\n", offenders));
+    }
+}
+
+public class QueueDisciplineTests
+{
+    /// <summary>
+    /// Behavioral FIFO test (audit M5): dishes must be dequeued from a station in enqueue (id) order.
+    /// The old suite caught a FIFO->LIFO regression only via the opaque golden checksum; this asserts the
+    /// fairness/no-starvation property directly. Under LIFO the dequeue trace has ~47 inversions; FIFO has 0.
+    /// </summary>
+    [Fact]
+    public void Stations_serve_tickets_first_in_first_out()
+    {
+        var w = M0Content.World();
+        var sc = M0Content.Scenario("lunch-rush");
+        // all-grill saturated single station so the trace is one station's dequeue order
+        var plan = new ServicePlan("all-grill",
+            new[] { new MenuItem(4, 1500), new MenuItem(5, 2200), new MenuItem(6, 4200) },
+            new Dictionary<int, Assignment> { { 3, Assignment.Grill }, { 7, Assignment.FrontOfHouse } }, 40, 10000);
+        var trace = new List<long>();
+        _ = new ServiceSimulator().Run(w, sc, plan, 700_042, new SimOptions { DequeueTrace = trace });
+
+        Assert.True(trace.Count > 20, "expected a saturated queue to exercise ordering");
+        int inversions = 0;
+        for (int i = 1; i < trace.Count; i++) if (trace[i] < trace[i - 1]) inversions++;
+        Assert.Equal(0, inversions); // strictly non-decreasing enqueue ids == FIFO
     }
 }
 

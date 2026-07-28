@@ -91,3 +91,45 @@ public class BalancePropertyTests
         Assert.True(any, "expected at least one scenario with >=2 clearly profitable strategies");
     }
 }
+
+/// <summary>
+/// Locks the H2 correction: the audit's discovered value-chassis-plus-premium-anchor hybrid, which used
+/// to dominate ALL three markets, must now lose at least the value lunch and social dinner (viable in at
+/// most one market, never dominant). See docs/design/M0-BALANCE-HYPOTHESES.md and the menu-coherence lever.
+/// </summary>
+public class DominanceRegressionTests
+{
+    private static long Median(ServicePlan plan, string scenarioId, int seeds = 40)
+    {
+        var w = M0Content.World();
+        var sim = new ServiceSimulator();
+        var sc = M0Content.Scenario(scenarioId);
+        var cs = Enumerable.Range(0, seeds).Select(i => sim.Run(w, sc, plan, 700_000UL + (ulong)i).Contribution.Cents).OrderBy(x => x).ToList();
+        return cs[cs.Count / 2];
+    }
+
+    [Fact]
+    public void The_discovered_hybrid_is_no_longer_a_cross_market_dominator()
+    {
+        var hybrid = M0Strategies.ValueChassisPremiumAnchor(M0Content.World());
+        Assert.True(Median(hybrid, "lunch-rush") < 0, "hybrid must lose the value lunch after the coherence fix");
+        Assert.True(Median(hybrid, "social-dinner") < 0, "hybrid must lose the social dinner after the coherence fix");
+        // It may remain viable in the enthusiast market — viable in one market is healthy, not dominant.
+    }
+
+    [Fact]
+    public void Coherence_penalty_is_exactly_zero_for_the_three_golden_menus()
+    {
+        // guards that a future price retune cannot silently push a golden menu across the 2.0x-median
+        // coherence threshold (which would change its locked checksum).
+        var w = M0Content.World();
+        foreach (var plan in new[] { M0Strategies.FocusedValue(w), M0Strategies.PremiumCraft(w), M0Strategies.BalancedCompetent(w) })
+        {
+            var prices = plan.Menu.Select(m => m.PriceCents).OrderBy(x => x).ToList();
+            long median = prices[prices.Count / 2];
+            long max = prices[^1];
+            Assert.True(max * 10000 / median <= Tuning.CoherenceThresholdBp,
+                $"{plan.Name}: max/median ratio must stay <= 2.0x so the coherence penalty is zero and the golden checksum holds");
+        }
+    }
+}
