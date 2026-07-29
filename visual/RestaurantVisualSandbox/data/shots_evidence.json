@@ -16,8 +16,8 @@
     {"out":"13-scenario-host-bottleneck.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"iso","pivot":"-2.5,0.7,-1.0","size":18,"wait":16,"config":{"scenario":3,"seek":"peak","overlay":"full","hud":true}},
 
     {"out":"20-overlay-off.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"iso","pivot":"-2.5,0.7,-1.0","size":18,"wait":16,"config":{"scenario":1,"seek":"peak","overlay":"off","hud":false}},
-    {"out":"21-overlay-minimal.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"iso","pivot":"-2.5,0.7,-1.0","size":18,"wait":16,"config":{"scenario":1,"seek":"peak","overlay":"minimal","hud":true}},
-    {"out":"22-overlay-full.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"iso","pivot":"-2.5,0.7,-1.0","size":18,"wait":16,"config":{"scenario":1,"seek":"peak","overlay":"full","hud":true}},
+    {"out":"21-overlay-minimal.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"iso","pivot":"-2.5,0.7,-1.0","size":18,"wait":16,"config":{"scenario":1,"seek":"peak","overlay":"minimal","hud":false}},
+    {"out":"22-overlay-full.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"iso","pivot":"-2.5,0.7,-1.0","size":18,"wait":16,"config":{"scenario":1,"seek":"peak","overlay":"full","hud":false}},
 
     {"out":"30-walls-solid.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"orbit","pivot":"-1.5,0.6,-0.4","yaw":24,"pitch":28,"size":27,"wait":14,"config":{"scenario":0,"seek":150,"overlay":"minimal","hud":false,"wall_mode":0}},
     {"out":"31-walls-autohide.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"orbit","pivot":"-1.5,0.6,-0.4","yaw":24,"pitch":28,"size":27,"wait":14,"config":{"scenario":0,"seek":150,"overlay":"minimal","hud":false,"wall_mode":1}},

@@ -18,7 +18,7 @@ Last updated: 2026-07-29.
 | --- | --- |
 | Branch | `prototype/v0-3d-restaurant-sandbox` |
 | Base commit | `06f0a7e` — "chore: establish base branch (license, gitignore, pointer)" (created from `origin/main`) |
-| Current HEAD | `36cb53c` |
+| Current HEAD | advances with each commit — run `git log --oneline origin/main..HEAD` (do not trust a hash written here) |
 | Engine | Godot 4.7.1-stable (`4.7.1.stable.official.a13da4feb`) |
 | Renderer | Forward+, Metal 4.0 |
 | Language | GDScript only (no C#) |

@@ -26,8 +26,12 @@
 | Branch | `prototype/v0-3d-restaurant-sandbox` (created from `origin/main` @ `06f0a7e`) |
 | Worktree | `../Restaurant-VisualSandbox` (isolated; primary repo worktree `~/Restaurant` untouched) |
 | Merge base with `origin/main` | `06f0a7e` (branch has never diverged from base for any merge) |
-| Tip commit | `36cb53c` |
+| Tip at authoring | `36cb53c` — later commits (this report + verification follow-ups) advance HEAD; run `git log --oneline origin/main..HEAD` for the live tip |
 | M0 backend branches | **Untouched.** Nothing from V0 is merged into `main` or any backend branch. |
+
+> This report is a **point-in-time artifact**: the commit hashes and file counts below
+> were current at authoring. The living-handoff docs (`docs/art/V0-CURRENT-STATE.md`,
+> `V0-NEXT-ACTION.md`) and `git log` are the source of truth for the live HEAD.
 
 ### Commit history (branch, oldest → newest)
 
@@ -44,7 +48,7 @@ d6f8c45 feat: add scripted service readability scenario
 
 ### Files (committed to the public repo)
 
-79 tracked files. The engine build itself is **not** committed (see §C). Notable groups:
+88 tracked files (at authoring). The engine build itself is **not** committed (see §C). Notable groups:
 
 - **Contract & docs:** `docs/art/V0-PROTOTYPE-CONTRACT.md`, `docs/art/ASSET-EVALUATION.md`,
   `README.md`, `LICENSE`, `local-assets/README.md`.
@@ -201,7 +205,7 @@ height=queue). Overlays: OFF / **MINIMAL (default)** / FULL / SELECTION.
 |---|---|---|---|
 | **0 — Healthy** (150 s) — the baseline | Mostly **blue** (eating) tables, **short green** kitchen gauges, **no alerts** | **Yes** | `10-scenario-healthy.png` |
 | **1 — Kitchen bottleneck** (165 s) | **Tall red** grill gauge + many **orange** (waiting-for-food) tables + servers **massed idle at the pass** (food not reaching them) | **Yes — and clearly distinct from FOH** | `11-scenario-kitchen-bottleneck.png`; `rec-01-kitchen-service.mp4` |
-| **2 — FOH bottleneck** (180 s) | **Calm green/idle** kitchen gauges + **yellow** (waiting to order) / **cyan** (needs payment) / **brown** (dirty) tables + a **red overloaded-server ring** + plates piled at the pass. Kitchen visibly **not** the problem | **Yes — kitchen legibly ruled out** | `12-scenario-foh-bottleneck.png`; `rec-02-foh-service.mp4` |
+| **2 — FOH bottleneck** (180 s) | **Calm green/idle** kitchen gauges + **yellow** (waiting to order) / **cyan** (needs payment) / **brown** (dirty) tables + an **overloaded-server workload ring** + plates piled at the pass. Kitchen visibly **not** the problem | **Yes — kitchen legibly ruled out** | `12-scenario-foh-bottleneck.png`; `rec-02-foh-service.mp4` |
 | **3 — Host & seating bottleneck** (90 s) | Entrance **queue with reddening patience pips** + several **dirty empty tables not reseated** + **idle green** kitchen (spare capacity) + a customer **leaving** | **Yes** | `13-scenario-host-bottleneck.png` |
 
 (Screenshots under `reports/visual/v0/screenshots/`; recordings under
@@ -218,10 +222,14 @@ food-ready, idle, unavailable.
 
 **Any unclear?** No state was found unreadable in the gray-box at MINIMAL overlays. The
 honest limits are that (a) discrimination has been assessed by the builder only — the human
-visual test (§30) is prepared but **not yet run** (Howard & Aaron's to conduct); and (b) some
+visual test (§30) is prepared but **not yet run** (Howard & Aaron's to conduct); (b) some
 fine distinctions (e.g. waiting-to-order amber vs waiting-for-food orange) sit close on the
-warm ramp and are the kind of thing a human test should confirm. Overlay evidence:
-`20-overlay-off.png`, `21-overlay-minimal.png`, `22-overlay-full.png`.
+warm ramp and are the kind of thing a human test should confirm; and (c) the
+**overloaded-server ring is red by design but reads subtly at full-overview distance**
+(the more prominent ring in `12-...png` is an *active* server at a table) — enlarging or
+pulsing the overloaded marker is a concrete refinement-pass item. Overlay evidence
+(controlled off/minimal/full triptych, HUD hidden): `20-overlay-off.png`,
+`21-overlay-minimal.png`, `22-overlay-full.png`.
 
 ---
 
@@ -243,6 +251,12 @@ comparison used only a CC0 pack, extracted to git-ignored `local-assets/` /
 `placeholders/_assetlab/`, and is documented as a *comparison*, never the sandbox's identity.
 The Universal Animation Library measuring ~1:1 against the locked 1.80 m standard is a
 positive signal that the metric scale lock (§D) is realistic for real character assets.
+
+> **Reproducibility caveat.** The precise figures (1.83 m, scale factor 0.984, 43
+> animations) are **builder-attested from one local run**: the CC0 source binary is
+> git-ignored (license hygiene, §10), so `60-asset-assisted-animation-lib.png` and the
+> capture log are the surviving artifacts. A reviewer reproduces by extracting the pack
+> into `placeholders/_assetlab/` and re-running `AssetCompare.tscn`.
 
 **Hard rule enforced (§10).** Ownership of an asset-store package is not permission to
 upload its source to a public repo. **No supplied package's source is committed.** Even for
@@ -268,7 +282,9 @@ Source: `reports/visual/v0/performance/performance.csv` — M3 Max, **vsync OFF*
 30 FPS minimum acceptable). Typical frame is **~3 ms (~330 FPS)**; the single worst frame is
 **13.91 ms (72 FPS)** in `peak_kitchen_full` — a one-off hitch that still clears the 60 FPS
 target and is well above the 30 FPS floor. VRAM sits at **~335 MB** across all configs; draw
-calls stay **<850**. There is enormous headroom over the gray-box.
+calls stay **<850**. There is substantial frame-time headroom **on this gray-box** — but
+read it as "no red flags yet," not "performance is solved" (final art will consume it; see
+risks below).
 
 **Risks / honesty on the numbers.**
 - These are **uncapped** (vsync OFF) headroom figures. With vsync on, frame rate caps to the
@@ -335,7 +351,7 @@ refinement pass, not blockers.
 | 1 | One working scale standard | **Met** | `50-scale-reference.png`, `51-scale-reference-iso.png` |
 | 2 | A default camera that keeps the restaurant readable | **Met** | `03-camera-C-hybrid-overview.png`, `05-whole-restaurant.png` |
 | 3 | Distinguishable roles | **Met** (color + 2nd signal; human test pending → **partial** on human confirmation) | `07-dining-closeup.png`, `06-kitchen-closeup.png` |
-| 4 | Distinguishable table / customer / employee / kitchen states | **Met** | `21-overlay-minimal.png`, `22-overlay-full.png` |
+| 4 | Distinguishable table / customer / employee / kitchen states | **Met** (design-distinct; at-a-glance discrimination pending human test → **partial**) | `21-overlay-minimal.png`, `22-overlay-full.png` |
 | 5 | Kitchen bottleneck visually distinct from FOH bottleneck | **Met** | `11-scenario-kitchen-bottleneck.png` vs `12-scenario-foh-bottleneck.png` |
 | 6 | Walls/roof don't routinely obstruct | **Met** | `31-walls-autohide.png`, `32-walls-cutaway.png`, `33-walls-transparent.png` |
 | 7 | A scripted service understandable without backend | **Met** | `rec-01-kitchen-service.mp4`, `rec-02-foh-service.mp4`, `13-scenario-host-bottleneck.png` |
@@ -345,8 +361,9 @@ refinement pass, not blockers.
 | 11 | Visual layer owns no gameplay truth | **Met** | §15 boundary in `mock_service.gd`/`service_view.gd`; "MOCK / SCRIPTED" HUD tag; §I |
 | 12 | Enough evidence for the Art PM to make a concrete camera/scale/direction decision | **Met** | This report + 24 screenshots + 3 recordings + CSV (§K decision) |
 
-Overall: **11 fully met, 1 partial** (criterion 3 pending human confirmation of role
-discrimination). No criterion failed.
+Overall: **10 fully met, 2 partial** (criteria 3 and 4 pending the human visual test's
+confirmation of at-a-glance role/state discrimination — the very thing §1 exists to test).
+No criterion failed.
 
 ---
 

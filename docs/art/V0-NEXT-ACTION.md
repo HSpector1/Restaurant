@@ -30,7 +30,7 @@ That is the entire authorized scope of the next step. Nothing beyond it is autho
 | Item | Recorded state (2026-07-29) |
 | --- | --- |
 | Branch | `prototype/v0-3d-restaurant-sandbox` (from `origin/main` @ `06f0a7e`, base only) |
-| Commits | 7 commits ahead of `origin/main`; working tree clean |
+| Commits | several commits ahead of `origin/main` (run `git log --oneline origin/main..HEAD`); working tree clean |
 | PR | **Not yet opened** — opening it is step 1 below |
 | M0 backend branches | Untouched. Nothing merged. |
 | Remote | `origin` → `github.com/HSpector1/Restaurant.git` |
