@@ -36,17 +36,32 @@ public static class Forecaster
         int avgPrep = menuSize == 0 ? 0 : (int)(recipes.Sum(r => (long)r.PrepComplexity) / menuSize);
         int complexityBp = Tuning.ComplexityBp(menuSize, avgPrep);
 
-        // kitchen cover capacity
-        long kitchenWorkCapacity = 0; // bp-minutes over the service
+        // Kitchen cover capacity = the PER-STATION bottleneck, not an average over all stations. The
+        // previous averaged cap never saw the true station wall (e.g. two mains on the grill), so it read
+        // too high and never bound, which let extra seats look free. (audit H3 forecast capacity fix)
+        int numMains = mains.Count, numStarters = starters.Count, numDesserts = desserts.Count;
+        long kitchenCoverCap = long.MaxValue;
         for (int i = 0; i < Stations.Count; i++)
         {
+            long stationWork = 0; // bp-minutes available at this station over the service
             foreach (var e in KitchenCrew(world, plan, (StationId)i))
-                kitchenWorkCapacity += (long)sc.ServiceMinutes * e.SpeedBp * e.StationFit[i] / 1000 * Tuning.SlotsPerCook;
+                stationWork += (long)sc.ServiceMinutes * e.SpeedBp * e.StationFit[i] / 1000 * Tuning.SlotsPerCook;
+            long workPerCover = 0; // expected bp-minutes of THIS station's work per cover
+            foreach (var r in recipes.Where(r => r.Station == (StationId)i))
+            {
+                int probBp = r.Course == Course.Main ? FixedMath.Bp / Math.Max(1, numMains)
+                    : r.Course == Course.Starter ? (int)starterProb / Math.Max(1, numStarters)
+                    : (int)dessertProb / Math.Max(1, numDesserts);
+                long dishWork = (long)r.ActiveMinutes * FixedMath.Bp * (FixedMath.Bp + complexityBp) / FixedMath.Bp;
+                workPerCover += FixedMath.MulDivRound(dishWork, probBp, FixedMath.Bp);
+            }
+            if (workPerCover > 0) // an empty station is not a constraint
+            {
+                long stationCoverCap = stationWork / workPerCover;
+                if (stationCoverCap < kitchenCoverCap) kitchenCoverCap = stationCoverCap;
+            }
         }
-        int avgActive = recipes.Count == 0 ? 10 : (int)(recipes.Sum(r => (long)r.ActiveMinutes) / recipes.Count);
-        long workPerDish = (long)avgActive * FixedMath.Bp * (FixedMath.Bp + complexityBp) / FixedMath.Bp;
-        long dishCapacity = workPerDish == 0 ? 0 : kitchenWorkCapacity / workPerDish;
-        long kitchenCoverCap = dishesPerCoverBp == 0 ? 0 : dishCapacity * FixedMath.Bp / dishesPerCoverBp;
+        if (kitchenCoverCap == long.MaxValue) kitchenCoverCap = 0; // no staffed station with dishes
 
         // seat cover capacity
         int avgDwell = Tuning.ForecastAvgDwellMin;
@@ -55,9 +70,10 @@ public static class Forecaster
         // "Demand opportunity" is the average-capacity, zero-loss ceiling. It is NOT what completes.
         long demandOpportunity = Math.Max(0, Math.Min(attemptedCovers, Math.Min(kitchenCoverCap, seatCoverCap)));
 
-        // Realization: peaking (arrivals cluster at the peak) plus walkouts/comps mean fewer covers
-        // actually complete than the average-capacity ceiling. This de-biases the point estimate.
-        int realizationBp = RealizationBp(sc, conversionBp, meanSizeX10, kitchenCoverCap, seatCoverCap);
+        // Realization: peaking + walkouts/comps mean fewer covers complete than the ceiling. It is keyed
+        // off KITCHEN throughput ONLY (not min(kitchen,seat)), so adding seats past the kitchen wall cannot
+        // raise realization or expected completed covers. (audit H3 seat-direction fix)
+        int realizationBp = RealizationBp(sc, conversionBp, meanSizeX10, kitchenCoverCap);
         long expectedCompleted = FixedMath.MulDivRound(demandOpportunity, realizationBp, FixedMath.Bp);
 
         // average check per cover
@@ -76,7 +92,7 @@ public static class Forecaster
         int dishesPerCoverBpLocal = dishesPerCoverBp;
         long expectedDishes = FixedMath.MulDivRound(expectedCompleted, dishesPerCoverBpLocal, FixedMath.Bp);
         int avgKitchenRelBp = AvgKitchenReliabilityBp(world, plan);
-        int overPct = PeakOverPct(sc, conversionBp, meanSizeX10, kitchenCoverCap, seatCoverCap);
+        int overPct = PeakOverPct(sc, conversionBp, meanSizeX10, kitchenCoverCap);
         int compRateBp = FixedMath.Clamp((FixedMath.Bp - avgKitchenRelBp) + complexityBp / 2 + overPct * 18, 0, 3200);
         long expectedComps = FixedMath.MulDivRound(expectedDishes, compRateBp, FixedMath.Bp);
         long avgDishPrice = dishesPerCoverBpLocal == 0 ? 0 : FixedMath.MulDivRound(checkPerCover, FixedMath.Bp, dishesPerCoverBpLocal);
@@ -86,7 +102,18 @@ public static class Forecaster
         var ingredient = new Money(expectedCompleted * ingPerCover);
         Money labor = Money.Zero;
         foreach (var (empId, asg) in plan.Assignments) if (asg != Assignment.Off) labor += new Money(world.Employee(empId).WageCents);
-        var contribution = revenue - ingredient - labor - world.FixedOverheadPerService;
+
+        // Over-acceptance waste: covers that get SEATED but exceed what the kitchen can serve walk out after
+        // their dishes are started, so their ingredients are sunk for no revenue. This makes MORE seats than
+        // the kitchen can serve REDUCE contribution (and fewer seats, when kitchen-bound, raise it). (audit H3)
+        // Seats above the kitchen wall create peak crowding proportional to the seat surplus, but only when
+        // demand actually pressures the kitchen (slack demand wastes nothing). So more seats -> more waste,
+        // fewer seats -> less, even when total attempted demand is unchanged.
+        long overSeats = Math.Max(0, seatCoverCap - kitchenCoverCap);
+        int demandPressureBp = (int)FixedMath.Clamp(FixedMath.MulDivRound(attemptedCovers, FixedMath.Bp, Math.Max(1, kitchenCoverCap)), 0, FixedMath.Bp);
+        long wasteCovers = FixedMath.MulDivRound(overSeats, demandPressureBp, FixedMath.Bp);
+        var overAcceptCost = new Money(FixedMath.MulDivRound(wasteCovers * ingPerCover, Tuning.ForecastOverAcceptWasteBp, FixedMath.Bp));
+        var contribution = revenue - ingredient - labor - world.FixedOverheadPerService - overAcceptCost;
 
         // Honest, downward-skewed contribution band. Contribution swings with operating leverage, so the
         // band width scales with expected REVENUE (a more stable base than near-zero contribution), is
@@ -120,21 +147,21 @@ public static class Forecaster
     /// of peak-minute cover demand to the binding per-minute capacity. Pure function of numeric inputs;
     /// no branching on scenario or strategy names.
     /// </summary>
-    public static int RealizationBp(MarketScenario sc, int conversionBp, int meanSizeX10, long kitchenCoverCap, long seatCoverCap)
+    public static int RealizationBp(MarketScenario sc, int conversionBp, int meanSizeX10, long kitchenCoverCap)
     {
-        int overPct = PeakOverPct(sc, conversionBp, meanSizeX10, kitchenCoverCap, seatCoverCap);
+        int overPct = PeakOverPct(sc, conversionBp, meanSizeX10, kitchenCoverCap);
         return FixedMath.Clamp(Tuning.ForecastRealizationBaseBp - overPct * Tuning.ForecastRealizationPeakPenaltyBp,
             Tuning.ForecastRealizationFloorBp, Tuning.ForecastRealizationBaseBp);
     }
 
     /// <summary>How many percent the peak-minute cover demand exceeds the binding per-minute capacity (0 if it fits).</summary>
-    private static int PeakOverPct(MarketScenario sc, int conversionBp, int meanSizeX10, long kitchenCoverCap, long seatCoverCap)
+    private static int PeakOverPct(MarketScenario sc, int conversionBp, int meanSizeX10, long kitchenCoverCap)
     {
         var curve = DemandModel.ArrivalCurve(sc, conversionBp);
         int peakIntensityMilli = 0;
         foreach (var v in curve) if (v > peakIntensityMilli) peakIntensityMilli = v;
         long peakCoversPerMinX1000 = (long)peakIntensityMilli * meanSizeX10 / 10;
-        long bindingPerMinX1000 = Math.Min(kitchenCoverCap, seatCoverCap) * 1000 / Math.Max(1, sc.ServiceMinutes);
+        long bindingPerMinX1000 = kitchenCoverCap * 1000 / Math.Max(1, sc.ServiceMinutes);
         if (bindingPerMinX1000 <= 0) return 100;
         int rhoBp = (int)FixedMath.MulDivRound(peakCoversPerMinX1000, FixedMath.Bp, bindingPerMinX1000);
         return Math.Max(0, (rhoBp - FixedMath.Bp) / 100);
