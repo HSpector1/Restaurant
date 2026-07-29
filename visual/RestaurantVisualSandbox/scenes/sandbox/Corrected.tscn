@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://bv0corrected01"]
+
+[ext_resource type="Script" path="res://scripts/corrected_root.gd" id="1_cr"]
+
+[node name="Corrected" type="Node3D"]
+script = ExtResource("1_cr")

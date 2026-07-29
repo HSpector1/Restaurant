@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://bv0kitreview01"]
+
+[ext_resource type="Script" path="res://scripts/kit_review.gd" id="1_kr"]
+
+[node name="KitReview" type="Node3D"]
+script = ExtResource("1_kr")

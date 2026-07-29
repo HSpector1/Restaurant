@@ -43,6 +43,15 @@ Icon?
 /assets-quarantine/
 /vendor-assets/
 
+# --- V0 visual correction: our ORIGINAL Blender-generated kit IS committed ---
+# The scene references these GLBs, so a reviewer needs them in the repo. They are our
+# own procedurally-generated (CC0-equivalent) assets, not restricted third-party binaries.
+# The blanket *.glb ignore above still quarantines everything else.
+!visual/RestaurantVisualSandbox/assets/generated/
+!visual/RestaurantVisualSandbox/assets/generated/*.glb
+# Source .blend files are NOT committed: the tools/blender/*.py scripts are the source of
+# truth and regenerate them deterministically (keeps the public repo free of binary bloat).
+
 # --- Local scratch ---
 /scratch/
 /tmp/
