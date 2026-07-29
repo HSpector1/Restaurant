@@ -36,7 +36,35 @@ func _ready() -> void:
 	_frame_overview()
 	_apply_walls()
 	_apply_snapshot()
+	_apply_launch_args()
 	print("[V0] sandbox ready: scenario=%s" % MockService.scenario_names()[scenario])
+
+# Recording driver (Godot Movie Maker). --rec_mode=service plays the scenario;
+# --rec_mode=orbit freezes at the peak and slowly orbits the camera.
+var _rec_mode := ""
+const REC_ORBIT_DPS := 30.0
+
+func _apply_launch_args() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--rec_mode="): _rec_mode = a.substr(11)
+		elif a.begins_with("--rec_scenario="): scenario = int(a.substr(15))
+		elif a.begins_with("--rec_speed="): speed = float(a.substr(12))
+		elif a.begins_with("--rec_overlay="):
+			match a.substr(14):
+				"off": view.set_overlay_mode(ServiceView.Overlay.OFF)
+				"minimal": view.set_overlay_mode(ServiceView.Overlay.MINIMAL)
+				"full": view.set_overlay_mode(ServiceView.Overlay.FULL)
+		elif a.begins_with("--rec_cam="):
+			match a.substr(10):
+				"iso": rig.set_mode(CameraRig.Mode.ISO_A); _frame_overview()
+				"orbit": rig.set_mode(CameraRig.Mode.ORBIT_B); _frame_overview()
+	if _rec_mode == "service":
+		clock = 0.0
+		playing = true
+	elif _rec_mode == "orbit":
+		clock = MockService.peak_time(scenario)
+		playing = false
+		_apply_snapshot()
 
 func _process(dt: float) -> void:
 	if playing:
@@ -44,6 +72,8 @@ func _process(dt: float) -> void:
 		if clock > MockService.CLOCK_END:
 			clock = 0.0
 		_apply_snapshot()
+	if _rec_mode == "orbit":
+		rig.orbit(REC_ORBIT_DPS * dt, 0.0)
 	if _wall_mode != Restaurant.WallMode.SOLID:
 		_apply_walls()
 

@@ -60,6 +60,9 @@ export_presets.cfg
 exports/
 *.tmp
 
+# --- Local CC0 asset-lab extracts (source + Godot .import sidecars stay local) ---
+visual/RestaurantVisualSandbox/placeholders/_assetlab/
+
 # --- Local asset quarantine (§10) ---
 # Restricted / paid / unclear-license extracts live here and NEVER get committed
 # to this public repo. Provenance is tracked as text in docs/art/ASSET-EVALUATION.md.

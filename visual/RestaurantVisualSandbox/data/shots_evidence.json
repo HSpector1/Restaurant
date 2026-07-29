@@ -1,0 +1,34 @@
+{
+  "_comment": "V0 evidence shot-list. MOCK/SCRIPTED/VisualOnly. Rendered by tools/v0/capture.sh into reports/visual/v0/screenshots/. Out paths are relative to --outdir.",
+  "shots": [
+    {"out":"01-camera-A-isometric.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"iso","pivot":"-2.5,0.7,-1.0","size":18,"wait":16,"config":{"scenario":1,"seek":"peak","overlay":"full","hud":true}},
+    {"out":"02-camera-B-orbit.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"orbit","pivot":"-2.0,0.6,-0.6","yaw":26,"pitch":30,"size":24,"wait":16,"config":{"scenario":1,"seek":"peak","overlay":"full","hud":true}},
+    {"out":"03-camera-C-hybrid-overview.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"hybrid","pivot":"-2.0,0.6,-0.6","yaw":24,"pitch":34,"size":26,"wait":16,"config":{"scenario":1,"seek":"peak","overlay":"minimal","hud":true}},
+    {"out":"04-camera-C-hybrid-focus-grill.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"hybrid","pivot":"-2.0,0.6,-0.6","yaw":18,"pitch":26,"size":26,"wait":18,"config":{"scenario":1,"seek":"peak","overlay":"full","hud":true,"focus":"-7.0,1.2,-5.4","focus_dist":9.0}},
+
+    {"out":"05-whole-restaurant.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"orbit","pivot":"-1.5,0.6,-0.4","yaw":24,"pitch":28,"size":26,"wait":16,"config":{"scenario":0,"seek":150,"overlay":"minimal","hud":true}},
+    {"out":"06-kitchen-closeup.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"orbit","pivot":"-5.0,0.8,-4.6","yaw":10,"pitch":24,"size":13,"wait":16,"config":{"scenario":1,"seek":"peak","overlay":"full","hud":false}},
+    {"out":"07-dining-closeup.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"orbit","pivot":"-4.5,0.7,2.0","yaw":28,"pitch":26,"size":13,"wait":16,"config":{"scenario":2,"seek":"peak","overlay":"full","hud":false}},
+
+    {"out":"10-scenario-healthy.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"iso","pivot":"-2.5,0.7,-1.0","size":18,"wait":16,"config":{"scenario":0,"seek":"peak","overlay":"full","hud":true}},
+    {"out":"11-scenario-kitchen-bottleneck.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"iso","pivot":"-2.5,0.7,-1.0","size":18,"wait":16,"config":{"scenario":1,"seek":"peak","overlay":"full","hud":true}},
+    {"out":"12-scenario-foh-bottleneck.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"iso","pivot":"-2.5,0.7,-1.0","size":18,"wait":16,"config":{"scenario":2,"seek":"peak","overlay":"full","hud":true}},
+    {"out":"13-scenario-host-bottleneck.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"iso","pivot":"-2.5,0.7,-1.0","size":18,"wait":16,"config":{"scenario":3,"seek":"peak","overlay":"full","hud":true}},
+
+    {"out":"20-overlay-off.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"iso","pivot":"-2.5,0.7,-1.0","size":18,"wait":16,"config":{"scenario":1,"seek":"peak","overlay":"off","hud":false}},
+    {"out":"21-overlay-minimal.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"iso","pivot":"-2.5,0.7,-1.0","size":18,"wait":16,"config":{"scenario":1,"seek":"peak","overlay":"minimal","hud":true}},
+    {"out":"22-overlay-full.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"iso","pivot":"-2.5,0.7,-1.0","size":18,"wait":16,"config":{"scenario":1,"seek":"peak","overlay":"full","hud":true}},
+
+    {"out":"30-walls-solid.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"orbit","pivot":"-1.5,0.6,-0.4","yaw":24,"pitch":28,"size":27,"wait":14,"config":{"scenario":0,"seek":150,"overlay":"minimal","hud":false,"wall_mode":0}},
+    {"out":"31-walls-autohide.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"orbit","pivot":"-1.5,0.6,-0.4","yaw":24,"pitch":28,"size":27,"wait":14,"config":{"scenario":0,"seek":150,"overlay":"minimal","hud":false,"wall_mode":1}},
+    {"out":"32-walls-cutaway.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"orbit","pivot":"-1.5,0.6,-0.4","yaw":24,"pitch":28,"size":27,"wait":14,"config":{"scenario":0,"seek":150,"overlay":"minimal","hud":false,"wall_mode":2}},
+    {"out":"33-walls-transparent.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"orbit","pivot":"-1.5,0.6,-0.4","yaw":24,"pitch":28,"size":27,"wait":14,"config":{"scenario":0,"seek":150,"overlay":"minimal","hud":false,"wall_mode":3}},
+    {"out":"34-roof-on.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"orbit","pivot":"-1.5,0.6,-0.4","yaw":24,"pitch":20,"size":30,"wait":14,"config":{"scenario":0,"seek":150,"overlay":"off","hud":false,"wall_mode":0,"roof":true}},
+
+    {"out":"40-treatment-A-clean.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"iso","pivot":"-2.5,0.7,-1.0","size":18,"wait":16,"config":{"scenario":1,"seek":"peak","overlay":"full","hud":false,"treatment":"A"}},
+    {"out":"41-treatment-B-grounded.png","scene":"res://scenes/sandbox/Sandbox.tscn","cam":"iso","pivot":"-2.5,0.7,-1.0","size":18,"wait":16,"config":{"scenario":1,"seek":"peak","overlay":"full","hud":false,"treatment":"B"}},
+
+    {"out":"50-scale-reference.png","scene":"res://scenes/sandbox/ScaleReference.tscn","cam":"orbit","pivot":"-0.5,1.0,1.0","yaw":20,"pitch":20,"size":18,"wait":12},
+    {"out":"51-scale-reference-iso.png","scene":"res://scenes/sandbox/ScaleReference.tscn","cam":"iso","pivot":"-0.5,1.0,0.5","size":13,"wait":12}
+  ]
+}

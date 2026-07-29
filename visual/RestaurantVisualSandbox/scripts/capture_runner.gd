@@ -77,16 +77,18 @@ func _run_shot(shot: Dictionary) -> bool:
 		var pitch: float = _to_f(shot.get("pitch", ""), rig.pitch)
 		var siz: float = _to_f(shot.get("size", ""), (rig.ortho_size if rig.cam.projection == Camera3D.PROJECTION_ORTHOGONAL else rig.distance))
 		rig.frame(pivot, yaw, pitch, siz)
-	elif rig and shot.has("config") and shot["config"].has("focus"):
-		rig.interactive = false
-		rig.focus_on(_to_vec3(shot["config"]["focus"], rig.pivot), float(shot["config"].get("focus_dist", 9.0)), false)
+		# hybrid focus: after framing the overview, focus on a target (§19 Candidate C)
+		if shot.has("config") and shot["config"].has("focus"):
+			rig.focus_on(_to_vec3(shot["config"]["focus"], rig.pivot), _to_f(shot["config"].get("focus_dist", 9.0), 9.0), false)
 	# settle then capture
 	var wait: int = int(shot.get("wait", 10))
 	for i in wait:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
-	var out: String = shot.get("out", "/tmp/v0_capture.png")
+	var out: String = shot.get("out", "capture.png")
+	if not out.begins_with("/") and _args.has("outdir"):
+		out = _args["outdir"].rstrip("/") + "/" + out
 	DirAccess.make_dir_recursive_absolute(out.get_base_dir())
 	var err := img.save_png(out)
 	print("[capture] %s  (%dx%d, err=%d) <- %s" % [out, img.get_width(), img.get_height(), err, scene_path])
