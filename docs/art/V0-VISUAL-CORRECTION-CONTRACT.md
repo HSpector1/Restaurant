@@ -2,7 +2,8 @@
 
 **Track:** V0 Visual Baseline Correction (Blender + Godot art pass)
 **Branch:** `fix/v0-visual-baseline-correction` (from frozen V0 `a9a4230`)
-**Target PR:** #5 → `prototype/v0-3d-restaurant-sandbox` (not `main`) · **unmerged, review-only**
+**Target PR:** #6 → `prototype/v0-3d-restaurant-sandbox` (not `main`) · **unmerged, review-only**
+(the assignment predicted #5; that number was taken by an M0 backend PR)
 
 ## The ruling this answers
 

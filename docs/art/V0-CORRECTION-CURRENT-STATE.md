@@ -7,7 +7,7 @@ Re-confirm the repository's actual state (`git log`, on-disk assets) before trus
 | Branch | `fix/v0-visual-baseline-correction` (from frozen V0 `a9a4230`) |
 | Tip | advances per commit — run `git log --oneline a9a4230..HEAD` for the live tip |
 | Engine / tools | Godot 4.7.1-stable · Blender 5.2.0 LTS (both outside the repo, not committed) |
-| PR | target **#5 → `prototype/v0-3d-restaurant-sandbox`**, unmerged, review-only |
+| PR | target **#6 → `prototype/v0-3d-restaurant-sandbox`**, unmerged, review-only |
 | Merged? | No. PR #4 and the M0 backend branches are untouched. |
 | Latest Art PM decision | **None yet — awaiting independent visual review.** |
 

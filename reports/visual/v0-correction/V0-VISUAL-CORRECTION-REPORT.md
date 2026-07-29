@@ -1,7 +1,7 @@
 # V0 Visual Baseline Correction — Report
 
 **Date:** 2026-07-29/30 · **Branch:** `fix/v0-visual-baseline-correction` (from frozen V0
-`a9a4230`) · **Target PR:** #5 → `prototype/v0-3d-restaurant-sandbox`, **unmerged**.
+`a9a4230`) · **Target PR:** #6 → `prototype/v0-3d-restaurant-sandbox`, **unmerged**.
 
 > V0 correction **recommends** only. It does not merge, authorize the human test, integrate
 > the backend, begin M1, or produce final art. This report ends in a recommendation.
@@ -74,7 +74,7 @@ pure MockService snapshot (owns no gameplay truth). Confirmed by diff + grep.
 Verdict: Pass-with-notes
 Action: Continue
 ```
-**Continue** = recommend **independent visual review** of PR #5. It does **not** authorize the
+**Continue** = recommend **independent visual review** of PR #6. It does **not** authorize the
 five-person human test, merging, backend integration, M1, or final art.
 
 **Why Pass-with-notes (not Pass):** the correction decisively achieves the primary goal — the
@@ -84,6 +84,6 @@ honest notes hold it short of a clean Pass: (1) operational storytelling at over
 None are blockers for a review; all are the obvious next-round work.
 
 ## N. Required Art PM decision
-> **Authorize an independent visual review of PR #5, and decide whether the next art round
+> **Authorize an independent visual review of PR #6, and decide whether the next art round
 > prioritizes (a) skeletal character animation, (b) deeper 5× iteration on layout/lighting/
-> materials, or (c) both — while keeping PR #5 unmerged and M1/backend/final-art deferred.**
+> materials, or (c) both — while keeping PR #6 unmerged and M1/backend/final-art deferred.**

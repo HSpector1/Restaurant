@@ -6,7 +6,7 @@ assets and renders before it is acted on.
 
 ## The ONE next authorized action
 
-**Open PR #5 (`fix/v0-visual-baseline-correction` → `prototype/v0-3d-restaurant-sandbox`) for
+**Open PR #6 (`fix/v0-visual-baseline-correction` → `prototype/v0-3d-restaurant-sandbox`) for
 independent visual review, and have that review provide the true independent art /
 readability / technical-art critique** (the sub-agent critique attempted here failed on an
 API outage; the report carries a lead self-assessment in its place).
@@ -14,7 +14,7 @@ API outage; the report carries a lead self-assessment in its place).
 That is the entire authorized scope of the next step.
 
 ## Explicitly NOT authorized
-Merging PR #5 (or PR #4), running the five-person human test, backend / `RestaurantSim.Core`
+Merging PR #6 (or PR #4), running the five-person human test, backend / `RestaurantSim.Core`
 integration, M1, final art production, production animation/navigation, or a restaurant
 construction system.
 
