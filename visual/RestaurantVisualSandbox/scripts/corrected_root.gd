@@ -30,7 +30,21 @@ func _ready() -> void:
 	_frame_overview()
 	if view:
 		view.apply(MockService.snapshot(scenario, MockService.peak_time(scenario)))
+	_apply_launch_args()
 	print("[V0c] corrected scene ready")
+
+var _rec_orbit := false
+func _apply_launch_args() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--rec_scenario="):
+			scenario = int(a.substr(15))
+			if view: view.apply(MockService.snapshot(scenario, MockService.peak_time(scenario)))
+		elif a == "--rec_orbit":
+			_rec_orbit = true
+
+func _process(dt: float) -> void:
+	if _rec_orbit and rig:
+		rig.orbit(20.0 * dt, 0.0)
 
 func _has_view() -> bool:
 	return ResourceLoader.exists("res://scripts/corrected_view.gd")

@@ -1,0 +1,5 @@
+scenario,mesh_instances,draw_calls,primitives,avg_fps,worst_fps,avg_frame_ms,worst_frame_ms,video_mem_mb
+healthy,157,632,479134,279,120,3.58,8.33,305.4
+kitchen,158,601,462212,341,117,2.94,8.56,305.5
+foh,149,624,403174,466,123,2.15,8.13,305.4
+host,131,599,318016,469,123,2.13,8.12,305.3
