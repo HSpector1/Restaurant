@@ -63,7 +63,9 @@ exports/
 # --- Local asset quarantine (§10) ---
 # Restricted / paid / unclear-license extracts live here and NEVER get committed
 # to this public repo. Provenance is tracked as text in docs/art/ASSET-EVALUATION.md.
-/local-assets/
+# Ignore all contents but keep the explanatory README committed as documentation.
+/local-assets/*
+!/local-assets/README.md
 asset-cache/
 
 # --- OS metadata ---
