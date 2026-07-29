@@ -125,9 +125,9 @@ func _kitchen() -> void:
 		var appl := Placeholder.appliance(appliance_cols[i])
 		appl.position = Vector3(0, 0, 0.15)
 		st.add_child(appl)
-		# station status bar (queue pressure) floating above (§22/§25)
+		# station status bar (queue pressure) — vertical gauge above the station (§22/§25)
 		var bar := _status_bar()
-		bar.position = Vector3(0, 1.9, 0)
+		bar.position = Vector3(0, 2.15, 0)
 		st.add_child(bar)
 		var lbl := Placeholder.label(names[i], 0.24, Color("cfd8e3"))
 		lbl.position = Vector3(0, 2.25, 0)
@@ -191,10 +191,10 @@ func _divider(center: Vector3, size: Vector3, color: Color) -> void:
 	d.position = center
 	partitions.add_child(d)
 
-## Small floating bar used as a kitchen-station pressure gauge (§22/§25).
+## Vertical floating gauge for kitchen-station pressure — colour = state, height = queue (§22/§25).
 func _status_bar() -> MeshInstance3D:
-	var mi := Placeholder.box(Vector3(0.7, 0.12, 0.08), V0.C_CALM, false)
-	mi.material_override = MatLib.flat(V0.C_CALM, false, 0.6)
+	var mi := Placeholder.box(Vector3(0.26, 1.5, 0.26), V0.C_CALM, false)
+	mi.material_override = MatLib.flat(V0.C_CALM, false, 0.85)
 	return mi
 
 # ----------------------------------------------------- host + waiting -------

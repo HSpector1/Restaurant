@@ -77,6 +77,7 @@ static func table(seats: int, color := Color("8a8f98")) -> Node3D:
 	var top_size: Vector2 = V0.TABLE_2TOP if seats <= 2 else V0.TABLE_4TOP
 	var top := box(Vector3(top_size.x, 0.05, top_size.y), color)
 	top.position.y = V0.TABLE_HEIGHT_M
+	top.name = "Top"
 	n.add_child(top)
 	var post := box(Vector3(0.10, V0.TABLE_HEIGHT_M, 0.10), color)
 	n.add_child(post)
@@ -112,12 +113,12 @@ static func _seat_ring(seats: int, top: Vector2) -> Array:
 static func _state_disc(color := V0.C_CALM) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var m := CylinderMesh.new()
-	m.height = 0.06
-	m.top_radius = 0.22
-	m.bottom_radius = 0.22
-	m.radial_segments = 20
+	m.height = 0.07
+	m.top_radius = 0.34
+	m.bottom_radius = 0.34
+	m.radial_segments = 22
 	mi.mesh = m
-	mi.material_override = MatLib.flat(color, false, 0.6)
+	mi.material_override = MatLib.flat(color, false, 0.9)
 	return mi
 
 static func counter(length: float, color := Color("7a7f88")) -> Node3D:
