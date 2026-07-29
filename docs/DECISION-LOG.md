@@ -5,13 +5,79 @@ consequences, owner, and conditions to revisit. Newest first.
 
 ---
 
+### 2026-07-29 · D-024 · Dominance is tested against a searched FRONTIER, not the named strategies
+- **Status:** locked · **Owner:** Builder
+- **Decision:** The dominance search now builds a strong per-market **frontier** (random search + a principled
+  archetype sweep, 80 seeds/market) and asks whether any single plan is within $150 of the frontier in ALL
+  three markets. It no longer merely checks whether a candidate beats the nine **named** strategies.
+- **Why:** an independent adversarial verifier showed the old test was low-power and used a weak bar — the
+  named strategies are under-optimized (e.g. Focused Value makes ~$450 in the lunch rush where a fair-priced,
+  fully-staffed Burger+Ribeye+Fish plan makes ~$2350). A plan can beat every named winner without being a
+  cross-market optimum, so "beats all named winners" is the wrong dominance signal.
+- **Result:** No cross-market dominator. The best generalist plan is **~$1170 below the frontier in its worst
+  market**; the per-market optima are distinct regimes (lunch: fair/high-capacity; enthusiast: premium/lean).
+  Locked in `DominanceFrontierTests`; reported in `reports/balance/dominance-search.md`.
+- **Follow-ups (M0.5, disclosed not hidden):** (a) the named strategy set should be enriched with
+  frontier-competitive archetypes so the distribution reflects skilled play; (b) lean strategies underperform
+  heavily — labor/throughput economics may over-reward staffing up and deserve a calibration review.
+
+### 2026-07-29 · D-023 · Premium is now genuinely contextual: it wins only the enthusiast market
+- **Status:** locked · **Owner:** Builder
+- **Decision:** After single-service price elasticity, Premium Craft wins **only** the enthusiast evening and
+  loses both the value lunch rush (−$151 median) and the social dinner to Focused Value. This restores the
+  pre-registered hypothesis H1 (a value lunch rush rewards a lean value operation and punishes premium
+  pricing). Distinct winners across the three markets stay at **2/3**; no single strategy dominates.
+- **Consequence:** The lunch rush is a **thin market** where only one strategy (Focused Value) clears the
+  +$150 "profitable" bar. That is realistic for a price-led, high-volume market, and is a within-market
+  observation, not a violation of the cross-market non-dominance bar. Locked as `Premium_is_not_always_best`
+  and the lunch-winner assertion in `ScenarioTests`. See [[D-020]], `M0-BALANCE-HYPOTHESES.md`.
+
+### 2026-07-29 · D-022 · Suggested prices recentered and segment sensitivities retuned; goldens re-baselined
+- **Status:** locked · **Owner:** Builder
+- **Decision:** All 12 recipe suggested prices were recentered (~+40%) to give the WTP model credible absolute
+  anchors, and segment price sensitivities were retuned (Value 8000→10000, Social 5000→5500, Enthusiast
+  3500→3000) so the three segments span a clear elasticity range. Because the simulated order mix changes,
+  the three **golden checksums were deliberately re-baselined** (Focused Value/lunch `0x290EB112568926A4`,
+  Premium Craft/enthusiast `0xC9AEF12F9CD876DA`, Balanced Competent/social `0x8BC9E9401D27E91B`).
+- **Rationale:** This is the golden policy working as intended — a checksum changes when behavior
+  intentionally changes, documented here rather than preserved by contorting the model. The elasticity
+  constant `PriceResistScaleBp` itself does **not** change any golden (no golden plan prices above its
+  segment's WTP), so the re-baseline is attributable solely to the price/sensitivity recentering.
+- **Revisit:** M0.5 economic calibration.
+
+### 2026-07-29 · D-021 · Second correction: forecast per-station bottleneck + over-acceptance waste (H3)
+- **Status:** locked · **Owner:** Builder
+- **Decision:** The forecast's kitchen capacity is now the **per-station** bottleneck (min over stations),
+  realization is keyed off **kitchen** throughput only, and covers seated past the kitchen wall incur an
+  **over-acceptance waste** cost. Together these make seats past the kitchen bind add zero/negative predicted
+  contribution, so the forecast no longer **reverses** the seat decision (was: 46→66 seats forecast +$483 /
+  actual −$377). Held-out seat-direction agreement **11/12**; band coverage 66% in-harness / 73% held-out vs
+  a stated 55%. Forecaster stays pre-service only; the sim and checksum are untouched. See
+  `FORECAST-CONTRACT.md`, `reports/balance/forecast-calibration.md`.
+
+### 2026-07-29 · D-020 · Second correction: single-service price elasticity resolves NEW-1 (H2)
+- **Status:** locked · **Owner:** Builder · **Supersedes:** [[D-019]] deferral
+- **Decision:** Willingness-to-pay is anchored to each dish's **own** calibrated suggested price (not the menu
+  median), widened by segment tolerance and dish quality; above WTP, order probability decays **smoothly**
+  (hyperbolic), scaled by segment price sensitivity. No hard cap, no name branch, no single-threshold cliff,
+  no fixture-targeted penalty. `PriceResistScaleBp = 450` is chosen from an elasticity target (a maximally
+  price-sensitive diner retains ~1/3 of demand at ~8% over WTP), not from the dominance result — every value
+  in [350,600] already defeats the dominator.
+- **Result:** The uniformly-overpriced coherent menu is defeated, and pricing becomes context-dependent:
+  a **frontier search** (see [[D-024]]) finds the value lunch's best plan is FAIR-priced/high-capacity while
+  the enthusiast's best plan is premium/lean — distinct, structurally-opposed regimes, so **no single plan
+  is near-optimal in all three markets**. Premium pricing stays viable **contextually** (wins the enthusiast
+  market). Goldens byte-identical to before this constant. See `PRICING-CONTRACT.md`, `PriceModel.cs`.
+- **Revisit:** M1 adds reputation/repeat-visits, which give price/quality *durable* teeth beyond one service.
+
 ### 2026-07-28 · D-019 · NEW-1 residual dominator (uniform overprice) disclosed, deferred to M0.5
-- **Status:** open finding · **Owner:** owners
-- **Decision:** The dominance search still finds one cross-market dominator: a uniformly-overpriced coherent
+- **Status:** RESOLVED by [[D-020]] (fixed in-M0, not deferred) · **Owner:** owners
+- **Decision:** The dominance search found one cross-market dominator: a uniformly-overpriced coherent
   menu. It stems from M0 having no repeat-visit/reputation teeth on price/quality (same root as [[D-012]]).
-  Strengthening price elasticity would change the Focused Value golden, so it is NOT fixed in the bounded
-  pass. Disclosed in `reports/balance/dominance-search.md`; recommended for M0.5 calibration.
-- **Revisit:** M0.5 (price elasticity) or M1 (reputation/repeat visits).
+  The first bounded pass judged that strengthening price elasticity would change the Focused Value golden, so
+  it deferred the fix. The **second** correction (D-020) implemented credible single-service elasticity and
+  resolved it inside M0. Disclosed in `reports/balance/dominance-search.md`.
+- **Revisit:** M1 (reputation/repeat visits) for *durable* price/quality teeth beyond one service.
 
 ### 2026-07-28 · D-018 · Audit correction: docs corrected to "same-environment determinism verified"
 - **Status:** locked · **Decision:** DETERMINISM-CONTRACT and ADR-002 no longer assert cross-OS byte-identity

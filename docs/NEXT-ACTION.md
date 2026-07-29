@@ -3,17 +3,24 @@
 > **FIRST: re-confirm the repository's actual current state before trusting this document.**
 > Run `git status`, `git log --oneline -8`, `dotnet test`, and
 > `dotnet run -c Release --project src/RestaurantSim.Harness -- --seeds 200 --out /tmp/verify`.
-> Confirm 74 tests pass, determinism reports PASS, and distinct winners = 2/3. Any commit hash or number in
-> a doc is a timestamp, not a contract — verify against reality first.
+> Confirm 117 tests pass, determinism reports PASS, distinct winners = 2/3, and the dominance search reports
+> no cross-market dominator (best generalist well below frontier in its worst market). Any commit hash or
+> number in a doc is a timestamp, not a contract — verify against reality first.
 
 ## The single next authorized action
-**Independent reviewer RE-CHECKS the bounded correction pass** (branch `fix/m0-audit-corrections`), then
-owners run the human playtests. Re-check specifically: (1) the causal autopsy no longer flips on the 88%
-util boundary and attributes the primary loss correctly (see `AttributionTests` + `PRE-FIX-AUDIT-EVIDENCE`);
-(2) the forecast band coverage meets its stated confidence and labels are honest; (3) the coherence lever
-kept the three golden checksums byte-identical and the hybrid is no longer a cross-market dominator; (4) the
-**NEW-1** residual (uniform-overprice exploit) is disclosed, not hidden, and the owner accepts deferring it
-to M0.5; (5) M4/M5/M6/M7 fixes; (6) determinism, accounting, and scope remain intact. Then:
+**Independent reviewer RE-CHECKS the second correction** (branch `fix/m0-price-forecast-integrity`), then
+owners run the human playtests. Re-check specifically: (1) **price elasticity is principled, not a
+fixture-targeted patch** — WTP is anchored to each dish's own suggested price (not the menu median), the
+curve is smooth (no cliff), there is no hard cap or name branch, and `PriceResistScaleBp` is justified by an
+elasticity target rather than the dominance outcome (see `PRICING-CONTRACT.md`, `PriceElasticityTests`);
+(2) **no cross-market dominator** reproduces under the reviewer's own FRONTIER search (not just a comparison
+to the under-optimized named strategies) — the per-market optima are distinct regimes and the uniformly-
+overpriced menu is genuinely beaten while premium stays viable in the enthusiast market; (3) **the forecast no longer
+reverses the seat decision** — seats past the kitchen wall do not raise the prediction, and seat-direction
+agreement holds on held-out seeds (see `FORECAST-CONTRACT.md`, `ForecastDirectionTests`,
+`forecast-calibration.md`); (4) the **golden re-baseline** is the deliberate, documented consequence of the
+price recentering (D-022), not an accident; (5) the first correction's fixes (H1, M4–M7) and determinism,
+accounting, and scope all remain intact. Then:
 
 1. **Independent reviewer** (not the Builder): clone fresh, run the tests and the harness with their own
    tooling, try to break determinism, and confirm M0 stayed in scope (nothing from the non-goals list, no
