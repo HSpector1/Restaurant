@@ -2,10 +2,10 @@ M0 harness: 9 strategies x 3 scenarios x 200 seeds = 5400 services
 
 === SUMMARY ===
   lunch-rush           winner: Focused Value            viable strategies: 1
-  social-dinner        winner: Focused Value            viable strategies: 2
-  enthusiast-evening   winner: Premium Craft            viable strategies: 4
+  social-dinner        winner: Focused Value            viable strategies: 4
+  enthusiast-evening   winner: Premium Craft            viable strategies: 5
   distinct winners across scenarios: 2/3  no single dominant strategy
-  determinism: PASS   example seed 700042 checksum 7C4703D4A5375AF5
-  forecast band coverage: 61% (stated 55%)
-  dominance search: 1 config(s) dominate all 3 markets by >= $150.00 (see dominance-search.md)
+  determinism: PASS   example seed 700042 checksum 8BC9E9401D27E91B
+  forecast band coverage: 66% (stated 55%)
+  dominance search: 0 config(s) dominate all 3 markets by >= $150.00 (see dominance-search.md)
   reports written under: reports/

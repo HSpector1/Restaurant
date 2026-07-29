@@ -7,8 +7,8 @@ range. Stated confidence: **55%**. Seeds/cell: 200.
 
 | Scenario | contribution band coverage | median |covers bias| |
 |---|--:|--:|
-| lunch-rush | 1000/1800 = 55% | 126% |
-| social-dinner | 984/1800 = 54% | 112% |
-| enthusiast-evening | 1342/1800 = 74% | 29% |
+| lunch-rush | 1240/1800 = 68% | 55% |
+| social-dinner | 1218/1800 = 67% | 29% |
+| enthusiast-evening | 1122/1800 = 62% | 17% |
 
-**Aggregate band coverage: 3326/5400 = 61%** (was ~0% pre-fix; meets the stated 55% confidence).
+**Aggregate band coverage: 3580/5400 = 66%** (was ~0% pre-fix; meets the stated 55% confidence).
