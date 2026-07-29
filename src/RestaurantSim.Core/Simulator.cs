@@ -20,7 +20,6 @@ public sealed class ServiceSimulator
     private const int DeliveryBaseMin = 1;
     private const int FohPartiesPerStaff = 8;
     private const int HoldingDecayPerMin = 18;   // milli quality lost per minute held beyond tolerance
-    private const int MinOrderUtility = 110;     // below this appeal-utility a course is not ordered
     private const int TailMinutes = 90;          // let seated parties finish after arrivals stop
 
     private enum PState { Waiting, Browsing, Cooking, Eating, Paid, WalkedSeat, WalkedFood, NoOrder }
@@ -313,21 +312,25 @@ public sealed class ServiceSimulator
             .ToDictionary(g => g.Key, g => g.ToList());
         for (int cover = 0; cover < p.Size; cover++)
         {
+            // A cover spends against its per-cover budget: each course must fit the remaining budget
+            // (affordability), so budget-constrained segments (value lunch) cannot buy a premium meal.
+            long rem = p.BudgetPerCover;
             // main (always attempted)
-            var main = PickBest(byCourse, Course.Main, seg, menu, ref choice, menuMedianPrice);
-            if (main == null) continue; // this cover finds no acceptable main
+            var main = PickBest(byCourse, Course.Main, seg, menu, ref choice, menuMedianPrice, rem);
+            if (main == null) continue; // this cover finds no acceptable/affordable main
             AddDish(world, p, main, menu, ref nextDishId, stations, complexityPenaltyBp);
+            rem -= menu[main.Id];
             // starter
             if (choice.Chance(seg.StarterProbBp, FixedMath.Bp))
             {
-                var st = PickBest(byCourse, Course.Starter, seg, menu, ref choice, menuMedianPrice);
-                if (st != null) AddDish(world, p, st, menu, ref nextDishId, stations, complexityPenaltyBp);
+                var st = PickBest(byCourse, Course.Starter, seg, menu, ref choice, menuMedianPrice, rem);
+                if (st != null) { AddDish(world, p, st, menu, ref nextDishId, stations, complexityPenaltyBp); rem -= menu[st.Id]; }
             }
             // dessert
             if (choice.Chance(seg.DessertProbBp, FixedMath.Bp))
             {
-                var de = PickBest(byCourse, Course.Dessert, seg, menu, ref choice, menuMedianPrice);
-                if (de != null) AddDish(world, p, de, menu, ref nextDishId, stations, complexityPenaltyBp);
+                var de = PickBest(byCourse, Course.Dessert, seg, menu, ref choice, menuMedianPrice, rem);
+                if (de != null) { AddDish(world, p, de, menu, ref nextDishId, stations, complexityPenaltyBp); rem -= menu[de.Id]; }
             }
         }
     }
@@ -344,7 +347,7 @@ public sealed class ServiceSimulator
     // fit), rather than everyone ordering the single best dish. This spreads station load realistically
     // and is why a one-standout menu concentrates pressure while a coherent menu balances it.
     private static RecipeDef? PickBest(Dictionary<Course, List<RecipeDef>> byCourse, Course course,
-        SegmentDef seg, Dictionary<int, long> menu, ref SplitMix64 choice, long menuMedianPrice)
+        SegmentDef seg, Dictionary<int, long> menu, ref SplitMix64 choice, long menuMedianPrice, long remainingBudget)
     {
         if (!byCourse.TryGetValue(course, out var list) || list.Count == 0) return null;
         var weights = new long[list.Count];
@@ -357,9 +360,14 @@ public sealed class ServiceSimulator
             // absolute single-service price resistance vs willingness-to-pay for this dish (anchored to its
             // suggested price + quality, so a uniformly overpriced menu cannot dodge it via its own median).
             int priceFit = PriceModel.ResistBp(price, PriceModel.Wtp(r, seg), seg.PriceSensitivityBp);
+            // affordability: can this cover still afford this dish out of its remaining budget? Budget-bound
+            // segments (value lunch) cannot buy premium meals regardless of per-dish worth; lax-budget
+            // segments (enthusiasts) are barely constrained. Smooth (no cliff), segment-scaled.
+            int afford = PriceModel.AffordBp(price, remainingBudget, seg.PriceSensitivityBp);
             int novelty = 1000 - Math.Abs(seg.NoveltyPreference - r.PrepComplexity);
             int u = (int)FixedMath.MulDivRound((long)appeal * priceFit, 1, FixedMath.Bp) + novelty / 40;
-            long w = u < MinOrderUtility ? 0 : (long)u * u; // square sharpens preference but still spreads
+            u = (int)FixedMath.MulDivRound(u, afford, FixedMath.Bp);
+            long w = u < Tuning.MinOrderUtility ? 0 : (long)u * u; // square sharpens preference but still spreads
             // menu-positioning coherence: a dish priced far above the menu's own median tier is ordered
             // less (diner skepticism), scaled by segment. Exactly identity at/below the threshold ratio.
             if (w > 0)

@@ -37,4 +37,21 @@ public static class PriceModel
         return (int)FixedMath.Clamp(FixedMath.MulDivRound(FixedMath.Bp, wtpCents, Math.Max(1, denom)),
             Tuning.PriceResistanceFloorBp, FixedMath.Bp);
     }
+
+    /// <summary>
+    /// Affordability multiplier in basis points: can a cover still buy this dish out of the budget it has
+    /// left this meal. WTP (ResistBp) asks "is the dish worth its price"; affordability asks "can I pay for
+    /// it at all". Distinct axes: a value diner may judge a $34 burger fair yet be unable to afford it on a
+    /// $22 budget. Full (10000) at or below remaining budget, decaying smoothly above it, strictness scaled
+    /// by the segment's price sensitivity (value diners hold the line, enthusiasts stretch). No cliff.
+    /// </summary>
+    public static int AffordBp(long priceCents, long remainingBudgetCents, int sensitivityBp)
+    {
+        if (remainingBudgetCents <= 0) return Tuning.AffordFloorBp;
+        if (priceCents <= remainingBudgetCents) return FixedMath.Bp;
+        long over = priceCents - remainingBudgetCents;
+        long denom = remainingBudgetCents + FixedMath.MulDivRound(over, sensitivityBp, Tuning.AffordScaleBp);
+        return (int)FixedMath.Clamp(FixedMath.MulDivRound(FixedMath.Bp, remainingBudgetCents, Math.Max(1, denom)),
+            Tuning.AffordFloorBp, FixedMath.Bp);
+    }
 }
