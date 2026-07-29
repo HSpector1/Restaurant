@@ -85,6 +85,18 @@ public static class M0Strategies
         new[] { (3, Assignment.Grill), (6, Assignment.Cold), (7, Assignment.FrontOfHouse) },
         seats: 50);
 
+    // Regression fixture for the SECOND correction (H2/NEW-1): a coherent menu with every dish uniformly
+    // overpriced (~2.5x suggested). Before single-service price elasticity it dominated all three markets;
+    // it must now lose at least one market (its overpricing is punished by willingness-to-pay resistance).
+    public static ServicePlan UniformlyOverpricedCoherentMenu(M0World w) => new("Uniformly Overpriced Coherent Menu",
+        new[] { Item(w, 1, 25000), Item(w, 4, 25000), Item(w, 5, 25000), Item(w, 8, 25000), Item(w, 10, 25000), Item(w, 12, 25000) },
+        new Dictionary<int, Assignment>
+        {
+            { 3, Assignment.Grill }, { 5, Assignment.Grill }, { 2, Assignment.Saute }, { 4, Assignment.Pastry },
+            { 6, Assignment.Cold }, { 7, Assignment.FrontOfHouse }, { 8, Assignment.FrontOfHouse },
+        },
+        44, 10000);
+
     // Poor menu fit, poor assignments, overpriced: confirms failure is possible and legible.
     public static ServicePlan IntentionallyBad(M0World w) => Plan("Intentionally Bad",
         new[] { Item(w, 9, 14000), Item(w, 12, 14000) },
