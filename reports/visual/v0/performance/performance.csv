@@ -1,0 +1,6 @@
+config,actors,mesh_instances,draw_calls,primitives,avg_fps,worst_fps,avg_frame_ms,worst_frame_ms,video_mem_mb
+empty_restaurant,9,268,671,136926,257,116,3.89,8.65,332.6
+healthy_service,32,329,848,399046,358,330,2.79,3.03,338.0
+peak_kitchen_full,31,342,758,450408,322,72,3.11,13.91,337.8
+peak_foh_all_diagnostics,25,320,708,258564,361,330,2.77,3.03,336.5
+max_zoom_out,31,342,791,474844,360,330,2.78,3.03,337.8

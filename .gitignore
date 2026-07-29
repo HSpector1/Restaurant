@@ -47,3 +47,33 @@ Icon?
 /scratch/
 /tmp/
 *.log
+
+# ============================================================
+# V0 — 3D Restaurant Readability Sandbox (visual track)
+# ============================================================
+
+# --- Godot 4 engine cache / machine-local state (regenerated on open) ---
+.godot/
+visual/**/.godot/
+.import/
+export_presets.cfg
+exports/
+*.tmp
+
+# --- Local CC0 asset-lab extracts (source + Godot .import sidecars stay local) ---
+visual/RestaurantVisualSandbox/placeholders/_assetlab/
+
+# --- Local asset quarantine (§10) ---
+# Restricted / paid / unclear-license extracts live here and NEVER get committed
+# to this public repo. Provenance is tracked as text in docs/art/ASSET-EVALUATION.md.
+# Ignore all contents but keep the explanatory README committed as documentation.
+/local-assets/*
+!/local-assets/README.md
+asset-cache/
+
+# --- OS metadata ---
+Thumbs.db
+
+# NOTE: evidence intentionally committed under reports/visual/v0/ is NOT ignored.
+# (*.png screenshots, *.mp4 / *.gif recordings, *.csv / *.md performance & reports)
+# The audio/binary-art ignores above (*.wav/*.mp3/*.ogg/*.fbx/*.glb/...) do not match them.

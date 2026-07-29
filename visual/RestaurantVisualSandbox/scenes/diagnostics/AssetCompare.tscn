@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://bv0assetcmp01"]
+
+[ext_resource type="Script" path="res://scripts/asset_compare.gd" id="1_ac"]
+
+[node name="AssetCompare" type="Node3D"]
+script = ExtResource("1_ac")
