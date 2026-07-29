@@ -6,10 +6,12 @@ namespace RestaurantSim.Scenario.Tests;
 /// <summary>Golden scenarios: fixed restaurant, fixed seed, fixed commands, locked expected checksum.</summary>
 public class GoldenScenarioTests
 {
+    // Re-baselined after the second correction pass (price elasticity changed sim economics deliberately;
+    // see DECISION-LOG D-020 and reports/m0/M0-CORRECTION-2-REPORT.md §H).
     [Theory]
-    [InlineData("Focused Value", "lunch-rush", 0xF07AA46F729A0A8FUL)]
-    [InlineData("Premium Craft", "enthusiast-evening", 0x24EE4A83E7436797UL)]
-    [InlineData("Balanced Competent", "social-dinner", 0x7C4703D4A5375AF5UL)]
+    [InlineData("Focused Value", "lunch-rush", 0x290EB112568926A4UL)]
+    [InlineData("Premium Craft", "enthusiast-evening", 0xC9AEF12F9CD876DAUL)]
+    [InlineData("Balanced Competent", "social-dinner", 0x8BC9E9401D27E91BUL)]
     public void Golden_checksums_are_stable(string strategyName, string scenarioId, ulong expected)
     {
         var w = M0Content.World();
@@ -70,9 +72,15 @@ public class BalancePropertyTests
     }
 
     [Fact]
-    public void Premium_is_not_always_best_it_loses_the_value_lunch()
+    public void Premium_is_not_always_best_it_loses_at_least_one_market()
     {
-        Assert.NotEqual("Premium Craft", Winner("lunch-rush"));
+        // After single-service price elasticity, Premium Craft wins ONLY the enthusiast evening it fits and
+        // loses both the value lunch rush and the social dinner to Focused Value — premium is a viable
+        // contextual strategy, not a universally best one. Value pricing wins where the crowd is price-led.
+        var winners = M0Content.Scenarios().Select(s => Winner(s.Id)).ToList();
+        Assert.Contains(winners, wname => wname != "Premium Craft");
+        Assert.Equal("Focused Value", Winner("social-dinner"));
+        Assert.Equal("Focused Value", Winner("lunch-rush"));
     }
 
     [Fact]
