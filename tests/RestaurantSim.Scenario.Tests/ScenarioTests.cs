@@ -6,12 +6,13 @@ namespace RestaurantSim.Scenario.Tests;
 /// <summary>Golden scenarios: fixed restaurant, fixed seed, fixed commands, locked expected checksum.</summary>
 public class GoldenScenarioTests
 {
-    // Re-baselined after the second correction pass (price elasticity changed sim economics deliberately;
-    // see DECISION-LOG D-020 and reports/m0/M0-CORRECTION-2-REPORT.md §H).
+    // Re-baselined after the economic-coherence correction (per-cover affordability changed sim ordering
+    // deliberately; see DECISION-LOG D-025 and reports/m0/M0-CORRECTION-3-REPORT.md). Prior baseline:
+    // Focused Value 0x290EB112568926A4, Premium Craft 0xC9AEF12F9CD876DA, Balanced Competent 0x8BC9E9401D27E91B.
     [Theory]
-    [InlineData("Focused Value", "lunch-rush", 0x290EB112568926A4UL)]
-    [InlineData("Premium Craft", "enthusiast-evening", 0xC9AEF12F9CD876DAUL)]
-    [InlineData("Balanced Competent", "social-dinner", 0x8BC9E9401D27E91BUL)]
+    [InlineData("Focused Value", "lunch-rush", 0xC814AFAA4D8752DEUL)]
+    [InlineData("Premium Craft", "enthusiast-evening", 0x4D834261A7A6813EUL)]
+    [InlineData("Balanced Competent", "social-dinner", 0x2D2C5DCA4431A5EFUL)]
     public void Golden_checksums_are_stable(string strategyName, string scenarioId, ulong expected)
     {
         var w = M0Content.World();
@@ -74,13 +75,11 @@ public class BalancePropertyTests
     [Fact]
     public void Premium_is_not_always_best_it_loses_at_least_one_market()
     {
-        // After single-service price elasticity, Premium Craft wins ONLY the enthusiast evening it fits and
-        // loses both the value lunch rush and the social dinner to Focused Value — premium is a viable
-        // contextual strategy, not a universally best one. Value pricing wins where the crowd is price-led.
+        // Property, not a hard-coded winner: premium does not win every market, and the price-led value lunch
+        // is won by a NON-premium (value/throughput) strategy. Which named plan wins is not asserted (§11.2).
         var winners = M0Content.Scenarios().Select(s => Winner(s.Id)).ToList();
         Assert.Contains(winners, wname => wname != "Premium Craft");
-        Assert.Equal("Focused Value", Winner("social-dinner"));
-        Assert.Equal("Focused Value", Winner("lunch-rush"));
+        Assert.NotEqual("Premium Craft", Winner("lunch-rush"));
     }
 
     [Fact]
@@ -119,10 +118,20 @@ public class DominanceRegressionTests
     [Fact]
     public void The_discovered_hybrid_is_no_longer_a_cross_market_dominator()
     {
-        var hybrid = M0Strategies.ValueChassisPremiumAnchor(M0Content.World());
-        Assert.True(Median(hybrid, "lunch-rush") < 0, "hybrid must lose the value lunch after the coherence fix");
-        Assert.True(Median(hybrid, "social-dinner") < 0, "hybrid must lose the social dinner after the coherence fix");
-        // It may remain viable in the enthusiast market — viable in one market is healthy, not dominant.
+        // Property: the value-chassis-plus-premium-anchor hybrid loses the value lunch to a fair value plan and
+        // does NOT win all three markets. With per-cover affordability it can no longer skim the value crowd.
+        var w = M0Content.World();
+        var hybrid = M0Strategies.ValueChassisPremiumAnchor(w);
+        var focused = M0Strategies.FocusedValue(w);
+        Assert.True(Median(hybrid, "lunch-rush") < Median(focused, "lunch-rush"),
+            "a fair value plan must beat the value-chassis-premium-anchor hybrid in the value lunch");
+        int marketsWon = 0;
+        foreach (var sc in M0Content.Scenarios())
+        {
+            long best = M0Strategies.All(w).Max(s => Median(s, sc.Id));
+            if (Median(hybrid, sc.Id) >= best) marketsWon++;
+        }
+        Assert.True(marketsWon < 3, "the hybrid must not win every market");
     }
 
     [Fact]

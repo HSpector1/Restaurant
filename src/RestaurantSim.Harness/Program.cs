@@ -170,51 +170,83 @@ var fullStaff = new Dictionary<int, Assignment> {
 int[][] menuArchetypes = { new[] { 4, 6, 8 }, new[] { 6, 8 }, new[] { 4, 5, 8 }, new[] { 3, 6, 7, 11 }, new[] { 4, 8, 9 }, new[] { 5, 6, 7 } };
 foreach (var combo in menuArchetypes)
     foreach (int pricePct in new[] { 90, 100, 125, 150, 200 })
-        foreach (int seats in new[] { 40, 55, 70 })
+        foreach (int seats in new[] { 28, 40, 55, 70 })
         {
             var items = combo.Select(id => new MenuItem(id, (int)((long)world.Recipe(id).SuggestedPriceCents * pricePct / 100))).ToList();
             items.Add(new MenuItem(10, world.Recipe(10).SuggestedPriceCents));
             pool.Add(new ServicePlan("arch", items, fullStaff, seats, 10000));
         }
+// Seed the exact fixed premium plan the PR#3 re-review used to beat every market — the strongest known
+// generalist candidate — so the search cannot miss it.
+pool.Add(new ServicePlan("review-champion",
+    new[] { new MenuItem(6, 8496), new MenuItem(4, 2100), new MenuItem(3, 5400), new MenuItem(11, 4100) },
+    new Dictionary<int, Assignment> { { 1, Assignment.Saute }, { 3, Assignment.Grill }, { 5, Assignment.Grill }, { 2, Assignment.Grill }, { 4, Assignment.Pastry }, { 7, Assignment.FrontOfHouse } },
+    28, 10000));
+
+// One local-optimization move: nudge one dish price, seat count, or staffing slot (per-dish prices, unlike
+// the archetype sweep's single multiplier). Used for multi-start hill-climbing so the frontier is strong.
+ServicePlan Mutate(ServicePlan p, ref SplitMix64 r)
+{
+    var menu = p.Menu.Select(m => new MenuItem(m.RecipeId, m.PriceCents)).ToList();
+    var asg = new Dictionary<int, Assignment>(p.Assignments); int seats = p.Seats;
+    int k = r.NextRange(0, 2);
+    if (k == 0 && menu.Count > 0) { int i = r.NextRange(0, menu.Count - 1); menu[i] = new MenuItem(menu[i].RecipeId, Math.Max(100, (int)((long)menu[i].PriceCents * r.NextRange(80, 125) / 100))); }
+    else if (k == 1) { seats = Math.Max(20, Math.Min(90, seats + r.NextRange(-12, 12))); }
+    else { int e = r.NextRange(1, 8); var st = new[] { Assignment.Grill, Assignment.Saute, Assignment.Cold, Assignment.Pastry, Assignment.FrontOfHouse, Assignment.Off }[r.NextRange(0, 5)]; if (st == Assignment.Off) asg.Remove(e); else asg[e] = st; if (!asg.Values.Contains(Assignment.FrontOfHouse)) asg[8] = Assignment.FrontOfHouse; }
+    return new ServicePlan("climb", menu, asg, seats, p.WalkInAcceptanceBp);
+}
 
 // Score every candidate in every market; the frontier is the best median found per market.
-var med = new long[pool.Count, 3];
-for (int i = 0; i < pool.Count; i++)
-    for (int m = 0; m < scenarios.Count; m++) med[i, m] = MedAt(pool[i], scenarios[m]);
-var frontier = new long[3]; var frontierIdx = new int[3];
-for (int m = 0; m < 3; m++) { long mx = long.MinValue; for (int i = 0; i < pool.Count; i++) if (med[i, m] > mx) { mx = med[i, m]; frontierIdx[m] = i; } frontier[m] = mx; }
+var scored = new List<(ServicePlan plan, long[] med)>();
+foreach (var p in pool) { var mm = new long[3]; for (int m = 0; m < 3; m++) mm[m] = MedAt(p, scenarios[m]); scored.Add((p, mm)); }
+var frontier = new long[3]; var frontierPlan = new ServicePlan[3];
+for (int m = 0; m < 3; m++) { long mx = long.MinValue; foreach (var (p, mm) in scored) if (mm[m] > mx) { mx = mm[m]; frontierPlan[m] = p; } frontier[m] = mx; }
 
-// Best generalist = the plan whose WORST-market deficit to the frontier is smallest (closest to dominating).
-long bestWorstDeficit = long.MinValue; int genIdx = 0;
-for (int i = 0; i < pool.Count; i++)
+// Multi-start hill-climb: refine each market's frontier plan (per-dish prices/seats/staff) so the frontier
+// is a genuinely strong bar, not an under-searched one. This is the fix for the PR#3 under-powered search.
+var climbRng = new SplitMix64(0x5EED_C11FUL);
+for (int m = 0; m < 3; m++)
 {
-    long worst = long.MaxValue;
-    for (int m = 0; m < 3; m++) worst = Math.Min(worst, med[i, m] - frontier[m]);
-    if (worst > bestWorstDeficit) { bestWorstDeficit = worst; genIdx = i; }
+    var cur = frontierPlan[m]; long cv = frontier[m];
+    for (int step = 0; step < 80; step++) { var cand = Mutate(cur, ref climbRng); long v = MedAt(cand, scenarios[m]); if (v > cv) { cur = cand; cv = v; } }
+    frontierPlan[m] = cur; frontier[m] = cv;
+    var mm = new long[3]; for (int j = 0; j < 3; j++) mm[j] = MedAt(cur, scenarios[j]); scored.Add((cur, mm));
 }
-bool dominatorExists = bestWorstDeficit >= -nearFrontierMargin;
-int dominators = dominatorExists ? 1 : 0; long materialMargin = nearFrontierMargin;
 
-ds.AppendLine($"Searched **{pool.Count}** configurations (4x800 random + archetype sweep) x {searchSeeds} seeds each, held-out base 900000.");
+// Best generalist = the plan whose WORST-market %-deficit to the frontier is smallest; then hill-climb it too.
+double WorstRatio(long[] mm) { double w = 1.0; for (int m = 0; m < 3; m++) if (frontier[m] > 0) w = Math.Min(w, (double)mm[m] / frontier[m]); return w; }
+var genBest = scored.OrderByDescending(s => WorstRatio(s.med)).First();
+var gcur = genBest.plan; var gmed = genBest.med;
+for (int step = 0; step < 120; step++)
+{
+    var cand = Mutate(gcur, ref climbRng); var cm = new long[3]; for (int m = 0; m < 3; m++) cm[m] = MedAt(cand, scenarios[m]);
+    if (WorstRatio(cm) > WorstRatio(gmed)) { gcur = cand; gmed = cm; }
+}
+long bestWorstDeficit = long.MaxValue; int worstMkt = 0;
+for (int m = 0; m < 3; m++) { long d = gmed[m] - frontier[m]; if (d < bestWorstDeficit) { bestWorstDeficit = d; worstMkt = m; } }
+int worstRegretPct = frontier[worstMkt] > 0 ? (int)(100 - 100L * gmed[worstMkt] / frontier[worstMkt]) : 0;
+bool dominatorExists = worstRegretPct <= 10;   // within 10% of the frontier in ALL three markets
+int dominators = dominatorExists ? 1 : 0; long materialMargin = nearFrontierMargin;
+ds.AppendLine($"Searched **{pool.Count}** configurations (4x800 random + archetype sweep + review champion) x {searchSeeds} seeds each, held-out base 900000, then multi-start hill-climbed each market frontier and the best generalist (per-dish price/seat/staff moves).");
 ds.AppendLine();
 ds.AppendLine("## Per-market frontier (best contribution found) — the plans are DISTINCT");
 ds.AppendLine();
 ds.AppendLine("| Market | Best contribution | Winning plan |");
 ds.AppendLine("|---|--:|---|");
 for (int m = 0; m < 3; m++)
-    ds.AppendLine($"| {scenarios[m].Id} | {new Money(frontier[m])} | {DescribePlan(world, pool[frontierIdx[m]])} |");
+    ds.AppendLine($"| {scenarios[m].Id} | {new Money(frontier[m])} | {DescribePlan(world, frontierPlan[m])} |");
 ds.AppendLine();
 ds.AppendLine("## Best generalist (the single plan closest to winning everywhere)");
 ds.AppendLine();
-ds.AppendLine($"Plan: {DescribePlan(world, pool[genIdx])}");
-ds.AppendLine($"- lunch-rush: {new Money(med[genIdx, 0])} (frontier {new Money(frontier[0])})");
-ds.AppendLine($"- social-dinner: {new Money(med[genIdx, 1])} (frontier {new Money(frontier[1])})");
-ds.AppendLine($"- enthusiast-evening: {new Money(med[genIdx, 2])} (frontier {new Money(frontier[2])})");
-ds.AppendLine($"- **worst-market deficit to frontier: {new Money(bestWorstDeficit)}**");
+ds.AppendLine($"Plan: {DescribePlan(world, gcur)}");
+ds.AppendLine($"- lunch-rush: {new Money(gmed[0])} (frontier {new Money(frontier[0])})");
+ds.AppendLine($"- social-dinner: {new Money(gmed[1])} (frontier {new Money(frontier[1])})");
+ds.AppendLine($"- enthusiast-evening: {new Money(gmed[2])} (frontier {new Money(frontier[2])})");
+ds.AppendLine($"- **worst-market regret vs frontier: {worstRegretPct}%** (deficit {new Money(bestWorstDeficit)} in {scenarios[worstMkt].Id})");
 ds.AppendLine();
 ds.AppendLine(dominatorExists
-    ? $"> **A cross-market dominator EXISTS** (within {new Money(nearFrontierMargin)} of the frontier in all three markets). Report to owners, do not defer."
-    : $"> **No cross-market dominator found.** The best generalist is {new Money(bestWorstDeficit)} below the frontier in its worst market — far outside the {new Money(nearFrontierMargin)} near-optimal band. The per-market optima are distinct, structurally-opposed regimes (fair-priced / high-capacity for the value lunch vs premium / lean for the enthusiast evening), so context genuinely changes the best strategy.");
+    ? $"> **A cross-market dominator EXISTS** — a single fixed plan is within 10% of the frontier in ALL three markets. Report to owners, do not proceed to the human gate."
+    : $"> **No cross-market dominator found.** The best generalist is **{worstRegretPct}% below the frontier in its worst market** ({scenarios[worstMkt].Id}) — far outside the 10% near-optimal band. The per-market optima are distinct regimes (fair-priced / high-capacity for the value lunch vs premium for the enthusiast evening), so context changes the best strategy. This is under a bounded two-method search on held-out seeds, not a proof.");
 ds.AppendLine();
 ds.AppendLine("## Note on the NAMED strategies");
 ds.AppendLine("The nine named strategies are illustrative archetypes, not frontier-optimal. A searched plan can");

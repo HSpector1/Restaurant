@@ -130,6 +130,47 @@ agreement is 11/12**; contribution-band coverage is 66% in-harness / 73% held-ou
 ~$1170 below the per-market frontier in its worst market, and the per-market optima are distinct,
 structurally-opposed regimes. Premium pricing is viable but contextual (wins only where it fits); value/fair
 pricing wins the price-led markets; poor strategies fail legibly; and the forecast is directionally correct
-on the capacity decision it used to reverse.* Disclosed caveats for M0.5: the named strategy set is
-illustrative and under-optimized versus the frontier, and lean strategies underperform enough that
-labor/throughput economics deserve a calibration review (DECISION-LOG D-024).
+on the capacity decision it used to reverse.* Disclosed caveats (deferred M0 calibration note): the named
+strategy set is illustrative and under-optimized versus the frontier, and lean strategies underperform enough
+that labor/throughput economics deserve a calibration review (DECISION-LOG D-024).
+
+---
+
+## Third-correction update (economic coherence, 2026-07-29)
+
+The independent re-review of PR #3 refuted the second correction's "no cross-market dominator" as **not yet
+earned**: a fixed premium generalist plan was broadly near-optimal in all three markets and **won the value
+lunch**, and the forecast recommended the **wrong pricing direction** in that market. Both traced to one dead
+primitive — `Party.BudgetPerCover` was computed with jitter but **never read**, so the sim had no per-cover
+affordability ceiling. The third correction makes that primitive bind. See `PRICING-CONTRACT.md`,
+`FORECAST-CONTRACT.md`, DECISION-LOG D-025..D-027.
+
+- **The per-cover budget now binds.** New `PriceModel.AffordBp` folds a smooth, segment-scaled affordability
+  multiplier into ordering (`Simulator.OrderDishes` / `PickBest`), and each cover's remaining budget is spent
+  down across courses. WTP resistance still shifts **which** dish a cover picks; affordability decides
+  **whether** they can order at the price at all. A value cover on a ~$22 budget can no longer buy an $85 meal
+  at the resistance floor, so a premium menu stops skimming the high-budget minority in every market.
+- **The value lunch now rewards a fair/high-capacity regime; the enthusiast evening rewards premium.** These
+  are structurally-opposed regimes — a plan cannot be simultaneously fair-and-premium, value-main-and-not, and
+  high-and-low capacity. Under **bounded search and held-out seeds, no fixed complete plan was within 10% of
+  the best discovered result in all three markets** (the best generalist is ~33% below the best discovered
+  result in its worst market).
+- **The review's fixed premium "champion" loses the value lunch** to a value plan ($2068 vs $1805), while
+  premium **stays viable** in the enthusiast market (~$5000). Premium is contextual, not destroyed.
+- **The forecast pricing direction now matches the sim.** Its order model reuses the sim's own
+  `Wtp`/`ResistBp`/`CoherenceWeightBp`/`AffordBp` primitives, so raising value-lunch prices 1.0x to 1.5x lowers
+  both the forecast and the actual (agreement ≥85% across markets).
+
+Named-strategy winners after this correction (locked as tests): **Focused Value wins the value lunch; Premium
+Craft wins the social dinner and the enthusiast evening** — premium loses the value lunch (restoring H1).
+
+**Honest scoped claim (§20 discipline).** *Under bounded search and held-out seeds, no fixed complete plan was
+within 10% of the best discovered result in all three markets; the per-market optima are distinct,
+structurally-opposed regimes; premium pricing is viable but contextual (wins only where it fits); the review's
+premium champion loses the value lunch; and the forecast agrees with the sim on pricing direction (≥85%,
+audited lunch case agrees).* This is **evidence over a bounded search on the held-out seeds tested**, not a
+proof. It deliberately does **not** claim "optimal", "no dominator proven", "complete coverage of the decision
+space", "cross-OS determinism", or "perfect calibration". Determinism is verified **same-environment** only;
+cross-OS/arch byte-identity is designed-for but unverified. Disclosed for a deferred M0 calibration note: the
+named strategy set is illustrative and under-optimized versus the frontier, and a labor/throughput calibration
+review is still open (DECISION-LOG D-024, D-027).

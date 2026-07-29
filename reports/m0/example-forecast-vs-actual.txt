@@ -19,12 +19,12 @@ PLAN: Balanced Competent
 FORECAST (committed before service; immutable):
   Demand opportunity:    141 covers (best case if all completed)
   Expected covers:       91 (completed, after peaking & walkouts)
-  Expected revenue:      $2713.32
-  Expected contribution: $907.87   low-confidence range [-$815.86 .. $2285.26]  (55% confidence)
+  Expected revenue:      $2778.27
+  Expected contribution: $972.82   low-confidence range [-$788.58 .. $2381.39]  (55% confidence)
   Key assumptions:
     - Conversion of attempted visits: 62% (menu fit & pricing vs this market).
     - Demand opportunity (best case): ~141 covers if every seated party completed; binding ceiling = attempted demand (market/pricing).
-    - Realization: ~64% complete after peaking & walkouts -> ~91 EXPECTED covers (check/cover $38.67).
+    - Realization: ~64% complete after peaking & walkouts -> ~91 EXPECTED covers (check/cover $39.60).
     - Menu complexity load: +7% ticket work.
     - Confidence is deliberately LOW: pre-service cannot see execution failures, patience walkouts, or peak-minute crowding; the range is wide and skewed low.
 
@@ -33,59 +33,59 @@ SERVICE LOG (sampled):
   t= 15  seated= 3  queue= 0  cooking= 2  tickets[Cold:1 Saute:0 Grill:0 Pastry:0]  rev=$0.00
   t= 30  seated= 6  queue= 0  cooking= 4  tickets[Cold:0 Saute:0 Grill:0 Pastry:0]  rev=$0.00
   t= 45  seated=11  queue= 0  cooking= 5  tickets[Cold:0 Saute:0 Grill:0 Pastry:0]  rev=$113.00
-  t= 60  seated=15  queue= 0  cooking=10  tickets[Cold:0 Saute:2 Grill:7 Pastry:0]  rev=$473.00
-  t= 75  seated=18  queue= 0  cooking=13  tickets[Cold:2 Saute:0 Grill:6 Pastry:0]  rev=$744.50
-  t= 90  seated=19  queue= 0  cooking=12  tickets[Cold:6 Saute:3 Grill:9 Pastry:0]  rev=$1076.50
-  t=105  seated=17  queue= 1  cooking=12  tickets[Cold:11 Saute:3 Grill:10 Pastry:0]  rev=$1518.50
-  t=120  seated=18  queue= 5  cooking=12  tickets[Cold:11 Saute:1 Grill:10 Pastry:0]  rev=$1646.00
-  t=135  seated=20  queue= 6  cooking=16  tickets[Cold:13 Saute:0 Grill:13 Pastry:0]  rev=$1944.50
-  t=150  seated=20  queue= 0  cooking=14  tickets[Cold:13 Saute:0 Grill:15 Pastry:0]  rev=$2211.50
-  t=165  seated=21  queue= 0  cooking=14  tickets[Cold:9 Saute:1 Grill:10 Pastry:0]  rev=$2257.50
-  t=180  seated=11  queue= 0  cooking= 7  tickets[Cold:5 Saute:0 Grill:6 Pastry:0]  rev=$2574.00
-  t=195  seated= 5  queue= 0  cooking= 3  tickets[Cold:0 Saute:0 Grill:0 Pastry:0]  rev=$2782.50
-  t=210  seated= 3  queue= 0  cooking= 0  tickets[Cold:0 Saute:0 Grill:0 Pastry:0]  rev=$2956.50
+  t= 60  seated=15  queue= 0  cooking=10  tickets[Cold:0 Saute:2 Grill:6 Pastry:0]  rev=$473.00
+  t= 75  seated=18  queue= 0  cooking=13  tickets[Cold:2 Saute:0 Grill:6 Pastry:0]  rev=$732.00
+  t= 90  seated=18  queue= 0  cooking=10  tickets[Cold:5 Saute:2 Grill:10 Pastry:0]  rev=$1064.00
+  t=105  seated=17  queue= 1  cooking=12  tickets[Cold:9 Saute:2 Grill:10 Pastry:0]  rev=$1471.00
+  t=120  seated=18  queue= 5  cooking=12  tickets[Cold:8 Saute:0 Grill:11 Pastry:0]  rev=$1619.50
+  t=135  seated=20  queue= 5  cooking=16  tickets[Cold:11 Saute:0 Grill:15 Pastry:0]  rev=$1905.50
+  t=150  seated=21  queue= 0  cooking=14  tickets[Cold:8 Saute:0 Grill:17 Pastry:0]  rev=$2129.00
+  t=165  seated=21  queue= 0  cooking=16  tickets[Cold:3 Saute:0 Grill:13 Pastry:0]  rev=$2175.00
+  t=180  seated=12  queue= 0  cooking= 8  tickets[Cold:2 Saute:1 Grill:9 Pastry:0]  rev=$2418.00
+  t=195  seated= 3  queue= 0  cooking= 3  tickets[Cold:0 Saute:0 Grill:1 Pastry:0]  rev=$2646.50
+  t=210  seated= 2  queue= 0  cooking= 1  tickets[Cold:0 Saute:0 Grill:0 Pastry:0]  rev=$2646.50
 
 ====== POST-SERVICE AUTOPSY  [social-dinner] Balanced Competent  seed 700042 ======
 FORECAST vs ACTUAL:
-  Covers:       forecast    91   actual   113
-  Contribution: forecast   $907.87   actual  $1242.00   diff $334.13
+  Covers:       forecast    91   actual    98
+  Contribution: forecast   $972.82   actual   $831.50   diff -$141.32
 
 DEMAND FUNNEL:
   Attempted parties (after market/pricing): 70
-  Served parties: 50   covers: 113
-  Lost to seating/capacity: 1   walked out waiting: 19   no acceptable dish: 0
+  Served parties: 43   covers: 98
+  Lost to seating/capacity: 0   walked out waiting: 27   no acceptable dish: 0
 
 ECONOMY:
-  Revenue:         $3297.00
-  Ingredients:   - $1300.00
+  Revenue:         $2865.00
+  Ingredients:   - $1278.50
   Labor:         -  $605.00
   Fixed overhead:-  $150.00
-  CONTRIBUTION:    $1242.00   (profit)
+  CONTRIBUTION:     $831.50   (profit)
 
-SERVICE: avg ticket 25 min   service failures 108   menu-complexity load +7%   overall satisfaction 581/1000
+SERVICE: avg ticket 23 min   service failures 111   menu-complexity load +7%   overall satisfaction 598/1000
 
 BY DISH:
   dish                ord  dlv fail  qual   revenue   contrib
-  House Salad          80   60   26   329   $429.00   $229.00
-  Classic Burger       42   31   18   345   $378.00   $189.00
-  Roast Chicken        59   39   23   497   $775.00   $450.50
-  Fish & Chips         60   43    3   570  $1050.00   $750.00
-  Ice Cream            23   18    3   550   $170.00   $135.50
-  Cheese Plate         42   31   16   613   $495.00   $243.00
+  House Salad          79   50   23   394   $429.00   $231.50
+  Classic Burger       46   26   18   389   $357.00   $150.00
+  Roast Chicken        59   30   22   497   $589.00   $264.50
+  Fish & Chips         58   42    2   580  $1025.00   $735.00
+  Ice Cream            29   16    4   558   $150.00   $106.50
+  Cheese Plate         36   24   15   540   $315.00    $99.00
 
 BY SEGMENT (satisfaction 0-1000; F=food W=wait S=service V=value):
-  Value Lunch      parties   9 covers   8  sat  325  (F328 W297 S399 V392)
-  Social Dinner    parties  50 covers  82  sat  475  (F430 W446 S617 V589)
-  Food Enthusiast  parties  10 covers  23  sat  463  (F373 W563 S721 V648)
+  Value Lunch      parties  10 covers  10  sat  356  (F379 W322 S443 V429)
+  Social Dinner    parties  50 covers  69  sat  424  (F385 W408 S530 V525)
+  Food Enthusiast  parties  10 covers  19  sat  432  (F351 W532 S638 V598)
 
 BY STATION (utilization / peak queue / dishes / staff):
-  Cold     util   68%  peakQ  17  dishes  122  staff 1
-  Saute    util   67%  peakQ   5  dishes   60  staff 1
-  Grill    util   74%  peakQ  18  dishes  101  staff 2
-  Pastry   util   10%  peakQ   0  dishes   23  staff 1
+  Cold     util   64%  peakQ  12  dishes  115  staff 1
+  Saute    util   64%  peakQ   4  dishes   58  staff 1
+  Grill    util   76%  peakQ  20  dishes  105  staff 2
+  Pastry   util   12%  peakQ   0  dishes   29  staff 1
 
 CAUSAL SUMMARY:
-  Primary loss: the kitchen could not keep pace — 19 parties walked out waiting and 59 dishes were comped (~$1703.02 of lost contribution). The Grill station ran at 74% (peak queue 18) was the tightest point.
-  Most profitable dish: Fish & Chips   Least useful dish: Ice Cream   Busiest station: Grill (a condition, not necessarily the primary loss)
-  checksum: 8BC9E9401D27E91B
+  Primary loss: the kitchen could not keep pace — 27 parties walked out waiting and 43 dishes were comped (~$1462.20 of lost contribution). The Grill station ran at 76% (peak queue 20) was the tightest point.
+  Most profitable dish: Fish & Chips   Least useful dish: Cheese Plate   Busiest station: Grill (a condition, not necessarily the primary loss)
+  checksum: 2D2C5DCA4431A5EF
 

@@ -38,7 +38,7 @@ public static class Tuning
     // (triangular arrivals mean peak-minute demand exceeds capacity even when the average fits) and the
     // walkouts/comps that follow. ~0.90 when the peak fits capacity, falling as the peak oversubscribes it.
     public const int ForecastRealizationBaseBp = 9000;
-    public const int ForecastRealizationFloorBp = 4200;
+    public const int ForecastRealizationFloorBp = 5600;
     public const int ForecastRealizationPeakPenaltyBp = 42; // bp of realization lost per 1% the peak exceeds capacity
     // Honest, downward-skewed contribution band, expressed as a fraction of expected REVENUE (contribution
     // swings with operating leverage). Wide and skewed low. ForecastStatedConfidenceBp is the MEASURED
@@ -47,6 +47,10 @@ public static class Tuning
     public const int ForecastBandUpBp = 4800;
     public const int ForecastStatedConfidenceBp = 5500;  // stated below the measured held-out coverage
     public const int ForecastOverAcceptWasteBp = 8000;   // fraction of a wasted cover's ingredient charged when seats exceed the kitchen
+    public const int ForecastOrderYieldFloorBp = 1000;   // seated covers never fully stop ordering (smooth floor on order yield)
+
+    /// <summary>Below this appeal-utility a course is not ordered (shared by the sim's PickBest and the forecast).</summary>
+    public const int MinOrderUtility = 110;
 
     // --- Single-service price elasticity (PriceModel) ---
     // Willingness-to-pay = suggested price x tolerance. Tolerance grows with a segment's premium-room
@@ -61,6 +65,13 @@ public static class Tuning
     // dominance does not pin this constant; the elasticity target does.
     public const int PriceResistScaleBp = 450;        // lower -> steeper resistance above WTP
     public const int PriceResistanceFloorBp = 300;    // demand never quite reaches zero (smooth asymptote)
+
+    // --- Per-cover affordability (PriceModel.AffordBp) ---
+    // A cover spends against its per-cover budget: a dish priced above the budget it has left is decreasingly
+    // likely to be ordered, strictness scaled by price sensitivity. This is what makes a budget-constrained
+    // market (value lunch) mechanically unable to buy a premium meal, distinct from per-dish WTP.
+    public const int AffordScaleBp = 3000;            // lower -> stricter budget adherence above the budget
+    public const int AffordFloorBp = 100;             // a sliver of indulgence remains (smooth asymptote)
 
     public static int CoherenceWeightBp(long dishPriceCents, long menuMedianPriceCents, int segPriceSensitivityBp)
     {

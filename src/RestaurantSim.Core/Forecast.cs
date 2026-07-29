@@ -76,15 +76,58 @@ public static class Forecaster
         int realizationBp = RealizationBp(sc, conversionBp, meanSizeX10, kitchenCoverCap);
         long expectedCompleted = FixedMath.MulDivRound(demandOpportunity, realizationBp, FixedMath.Bp);
 
-        // average check per cover
-        long AvgPrice(List<RecipeDef> list) => list.Count == 0 ? 0 : list.Sum(r => menu[r.Id]) / list.Count;
+        // Order model: mirror PickBest at the segment level so the forecast's price response matches the sim.
+        // For each segment we reuse the SAME primitives — WTP resistance (which shifts a cover toward cheaper
+        // dishes), menu coherence, and per-cover affordability vs the segment budget (which decides whether a
+        // cover can order at all). Two distinct effects: (1) the realized CHECK is a utility-weighted average, so
+        // raising every price shifts orders to cheaper dishes and the check rises sub-proportionally; (2) an
+        // affordability/utility ORDER YIELD drops only when a segment's best main is genuinely unaffordable
+        // (value diners on a premium menu), so covers fall. A well-priced menu yields ~100% at full check.
+        long menuMedianPrice = MenuMedian(plan.Menu);
         long AvgIng(List<RecipeDef> list) => list.Count == 0 ? 0 : list.Sum(r => r.IngredientCostCents) / list.Count;
-        long checkPerCover = AvgPrice(mains)
-            + (starters.Count > 0 ? AvgPrice(starters) * (int)starterProb / FixedMath.Bp : 0)
-            + (desserts.Count > 0 ? AvgPrice(desserts) * (int)dessertProb / FixedMath.Bp : 0);
-        long ingPerCover = AvgIng(mains)
-            + (starters.Count > 0 ? AvgIng(starters) * (int)starterProb / FixedMath.Bp : 0)
-            + (desserts.Count > 0 ? AvgIng(desserts) * (int)dessertProb / FixedMath.Bp : 0);
+        // course realized (utility-weighted) price + best-main utility, per segment
+        (long price, int bestU) CourseModel(List<RecipeDef> list, SegmentDef seg, long remaining)
+        {
+            long wSum = 0, wpSum = 0; int bestU = 0;
+            foreach (var r in list)
+            {
+                long price = menu[r.Id];
+                int resist = PriceModel.ResistBp(price, PriceModel.Wtp(r, seg), seg.PriceSensitivityBp);
+                int coh = Tuning.CoherenceWeightBp(price, menuMedianPrice, seg.PriceSensitivityBp);
+                int afford = PriceModel.AffordBp(price, remaining, seg.PriceSensitivityBp);
+                long acc = (long)resist * coh / FixedMath.Bp * afford / FixedMath.Bp;      // combined acceptance (bp)
+                long u = (long)r.Appeal[(int)seg.Id] * acc / FixedMath.Bp;                 // appeal-weighted utility
+                if (u > bestU) bestU = (int)u;
+                long w = u * u;                                                            // matches PickBest weighting
+                wSum += w; wpSum += w * price;
+            }
+            long p = wSum > 0 ? wpSum / wSum : (list.Count > 0 ? menu[list[0].Id] : 0);
+            return (p, bestU);
+        }
+        long checkAcc = 0, ingAcc = 0, yieldAcc = 0;
+        for (int s = 0; s < sc.SegmentMixBp.Length; s++)
+        {
+            var seg = world.Segment((SegmentId)s);
+            var (mainP, mainU) = CourseModel(mains, seg, seg.BudgetPerCoverCents);
+            long remaining = Math.Max(0, seg.BudgetPerCoverCents - mainP);
+            long check = mainP;
+            if (starters.Count > 0) { var (sp, _) = CourseModel(starters, seg, remaining); check += sp * seg.StarterProbBp / FixedMath.Bp; remaining = Math.Max(0, remaining - sp * seg.StarterProbBp / FixedMath.Bp); }
+            if (desserts.Count > 0) { var (dp, _) = CourseModel(desserts, seg, remaining); check += dp * seg.DessertProbBp / FixedMath.Bp; }
+            // order yield: a smooth step around the sim's MinOrderUtility floor — covers hold near 100% until the
+            // best main becomes unaffordable/over-WTP (then they walk without ordering).
+            int orderProb = (int)FixedMath.Clamp(FixedMath.MulDivRound(FixedMath.Bp, mainU - Tuning.MinOrderUtility / 2, Tuning.MinOrderUtility),
+                Tuning.ForecastOrderYieldFloorBp, FixedMath.Bp);
+            checkAcc += (long)sc.SegmentMixBp[s] * orderProb / FixedMath.Bp * check;
+            ingAcc += (long)sc.SegmentMixBp[s] * orderProb / FixedMath.Bp
+                * (AvgIng(mains) + (starters.Count > 0 ? AvgIng(starters) * (int)starterProb / FixedMath.Bp : 0)
+                    + (desserts.Count > 0 ? AvgIng(desserts) * (int)dessertProb / FixedMath.Bp : 0));
+            yieldAcc += (long)sc.SegmentMixBp[s] * orderProb;
+        }
+        int orderYieldBp = (int)FixedMath.Clamp(yieldAcc / FixedMath.Bp, Tuning.ForecastOrderYieldFloorBp, FixedMath.Bp);
+        // check/ing already fold order yield in (per SEATED cover); divide out to express per ORDERING cover
+        long checkPerCover = orderYieldBp > 0 ? FixedMath.MulDivRound(checkAcc / FixedMath.Bp, FixedMath.Bp, orderYieldBp) : 0;
+        long ingPerCover = orderYieldBp > 0 ? FixedMath.MulDivRound(ingAcc / FixedMath.Bp, FixedMath.Bp, orderYieldBp) : 0;
+        expectedCompleted = FixedMath.MulDivRound(expectedCompleted, orderYieldBp, FixedMath.Bp);
 
         // Expected execution losses (comps) — the biggest un-modeled contribution drain. A comped dish
         // still costs ingredients but earns no revenue, so it hits contribution directly. Estimate a comp
@@ -152,6 +195,14 @@ public static class Forecaster
         int overPct = PeakOverPct(sc, conversionBp, meanSizeX10, kitchenCoverCap);
         return FixedMath.Clamp(Tuning.ForecastRealizationBaseBp - overPct * Tuning.ForecastRealizationPeakPenaltyBp,
             Tuning.ForecastRealizationFloorBp, Tuning.ForecastRealizationBaseBp);
+    }
+
+    /// <summary>Median menu price (upper-middle for even counts), matching the simulator's coherence anchor.</summary>
+    private static long MenuMedian(IReadOnlyList<MenuItem> items)
+    {
+        if (items.Count == 0) return 0;
+        var p = items.Select(m => m.PriceCents).OrderBy(x => x).ToList();
+        return p[p.Count / 2];
     }
 
     /// <summary>How many percent the peak-minute cover demand exceeds the binding per-minute capacity (0 if it fits).</summary>
