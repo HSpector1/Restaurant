@@ -81,23 +81,31 @@ public class EconomicCoherenceTests
         Assert.True(Med(Premium, "enthusiast-evening") > 0, "premium remains viable, not destroyed");
     }
 
+    // A stronger, mixed "value-chassis + premium-anchor" menu discovered by the strengthened harness search
+    // (cheap Burger serves the value majority; premium Ribeye/Scallops skim the high-budget minority present in
+    // EVERY market). Affordability defeated the premium-ONLY champion but NOT this mixed generalist.
+    private static ServicePlan MixedGeneralist => new("mixed-generalist",
+        new[] { new MenuItem(6, 8156), new MenuItem(4, 2100), new MenuItem(3, 4445), new MenuItem(11, 3306) }, Full, 48, 10000);
+
     [Fact]
-    public void No_fixed_plan_is_near_optimal_in_every_market()
+    public void KNOWN_RESIDUAL_a_mixed_generalist_still_dominates_every_market()
     {
-        // Among strong per-regime plans (incl. the review champion), each is far below the best-of-these in at
-        // least one market — no single fixed plan is within 10% everywhere (§11.1, representative form).
-        var plans = new[] { Value, Premium, ReviewChampion };
-        foreach (var p in plans)
+        // HONEST REGRESSION FIXTURE for the unresolved High B: the per-cover affordability fix does NOT
+        // eliminate the cross-market dominator. A mixed value-chassis + premium-anchor plan is within ~10% of
+        // the best per-regime plan in ALL THREE markets, because the premium skim of the always-present
+        // high-budget minority is additive profit in every market. This cannot be closed within single-service
+        // M0 scope (it needs M1 reputation / repeat-visits / menu-dependent arrival mix). See the correction-3
+        // report's Fail/Rewrite recommendation. This test documents the limitation; it must NOT be "fixed" by
+        // weakening the plan — if a future change genuinely removes the dominator, flip this to assert absence.
+        var regimes = new[] { Value, Premium };
+        double worstRatio = 1.0;
+        foreach (var sc in new[] { "lunch-rush", "social-dinner", "enthusiast-evening" })
         {
-            double worstRatio = 1.0;
-            foreach (var sc in new[] { "lunch-rush", "social-dinner", "enthusiast-evening" })
-            {
-                long best = plans.Max(q => Med(q, sc));
-                long mine = Med(p, sc);
-                if (best > 0) worstRatio = Math.Min(worstRatio, (double)mine / best);
-            }
-            Assert.True(worstRatio < 0.90, "every plan loses at least one market by >10% — no cross-market generalist");
+            long best = Math.Max(regimes.Max(q => Med(q, sc)), Med(MixedGeneralist, sc));
+            if (best > 0) worstRatio = Math.Min(worstRatio, (double)Med(MixedGeneralist, sc) / best);
         }
+        Assert.True(worstRatio >= 0.85,
+            $"the mixed generalist is still near-optimal everywhere (worst-market ratio {worstRatio:P0}) — High B is NOT resolved in M0 scope");
     }
 
     [Fact]

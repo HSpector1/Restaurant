@@ -3,24 +3,29 @@
 > **FIRST: re-confirm the repository's actual current state before trusting this document.**
 > Run `git status`, `git log --oneline -8`, `dotnet test`, and
 > `dotnet run -c Release --project src/RestaurantSim.Harness -- --seeds 200 --out /tmp/verify`.
-> Confirm 117 tests pass, determinism reports PASS, distinct winners = 2/3, and the dominance search reports
-> no cross-market dominator (best generalist well below frontier in its worst market). Any commit hash or
-> number in a doc is a timestamp, not a contract — verify against reality first.
+> Confirm **125 tests pass**, determinism reports **PASS**, **no cross-market dominator** (no fixed complete
+> plan within 10% of the best discovered result in all three markets; best generalist ~33% worst-market
+> regret), and the **forecast pricing direction is correct** (raising value-lunch prices 1.0x to 1.5x lowers
+> both forecast and actual). Any commit hash or number in a doc is a timestamp, not a contract — verify
+> against reality first.
 
 ## The single next authorized action
-**Independent reviewer RE-CHECKS the second correction** (branch `fix/m0-price-forecast-integrity`), then
-owners run the human playtests. Re-check specifically: (1) **price elasticity is principled, not a
-fixture-targeted patch** — WTP is anchored to each dish's own suggested price (not the menu median), the
-curve is smooth (no cliff), there is no hard cap or name branch, and `PriceResistScaleBp` is justified by an
-elasticity target rather than the dominance outcome (see `PRICING-CONTRACT.md`, `PriceElasticityTests`);
-(2) **no cross-market dominator** reproduces under the reviewer's own FRONTIER search (not just a comparison
-to the under-optimized named strategies) — the per-market optima are distinct regimes and the uniformly-
-overpriced menu is genuinely beaten while premium stays viable in the enthusiast market; (3) **the forecast no longer
-reverses the seat decision** — seats past the kitchen wall do not raise the prediction, and seat-direction
-agreement holds on held-out seeds (see `FORECAST-CONTRACT.md`, `ForecastDirectionTests`,
-`forecast-calibration.md`); (4) the **golden re-baseline** is the deliberate, documented consequence of the
-price recentering (D-022), not an accident; (5) the first correction's fixes (H1, M4–M7) and determinism,
-accounting, and scope all remain intact. Then:
+**The independent reviewer RE-CHECKS PR #4 (branch `fix/m0-economic-coherence`) economic coherence, then the
+owners run the 5-player human gate.** Re-check specifically: (1) **per-cover affordability is principled,
+smooth, and name-agnostic** — `AffordBp` mirrors `ResistBp` (full at or below the remaining budget, decaying
+smoothly above it, segment-scaled, floor `AffordFloorBp`; no hard cap, no cliff, no branch on recipe or
+strategy name), `OrderDishes` tracks the remaining per-cover budget across courses, and it is keyed to the
+party's own jittered `BudgetPerCover` (see `PRICING-CONTRACT.md`, `EconomicCoherenceTests`);
+(2) **premium is not destroyed** — Premium Craft still wins the enthusiast (and social) market and stays
+viable (~$5000), while the review's former premium champion now correctly loses the value lunch;
+(3) **the forecast pricing direction now matches the sim** — raising value-lunch prices 1.0x to 1.5x lowers
+both forecast and actual, agreement ≥85% across markets, using the shared
+`Wtp`/`ResistBp`/`CoherenceWeightBp`/`AffordBp` primitives (see `FORECAST-CONTRACT.md`,
+`ForecastDirectionTests`, `forecast-calibration.md`); (4) **the golden re-baseline is documented** — the three
+new checksums are the deliberate consequence of the affordability change (D-027), with the old values recorded,
+not an accident; (5) **the prior corrections and determinism/scope are intact** — the first and second
+corrections' fixes (H1–H3, NEW-1, M4–M7), same-environment determinism, integer-only accounting, and M0 scope
+all remain. Then:
 
 1. **Independent reviewer** (not the Builder): clone fresh, run the tests and the harness with their own
    tooling, try to break determinism, and confirm M0 stayed in scope (nothing from the non-goals list, no

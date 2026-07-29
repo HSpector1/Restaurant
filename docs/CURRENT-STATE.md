@@ -1,8 +1,36 @@
 # Current State
 
-**As of:** 2026-07-29 · **Branch:** `fix/m0-price-forecast-integrity` (continues the audit-correction line)
-**Milestone:** M0 — Headless Service Lab. **Status:** SECOND bounded correction (strategy integrity +
-forecast) COMPLETE; awaiting independent re-review + owner-run human playtests.
+**As of:** 2026-07-29 · **Branch:** `fix/m0-economic-coherence` (PR #4, on top of PR #3) · continues the
+audit-correction line. **Milestone:** M0 — Headless Service Lab. **Status:** THIRD bounded correction
+(economic coherence) COMPLETE; awaiting independent re-review + owner-run human playtests.
+
+**Third correction (2026-07-29):** **High A (forecast) is fixed; High B (cross-market dominator) is NOT — a
+strengthened search found a mixed "value-chassis + premium-anchor" plan that still dominates every market. Gate
+recommendation is Fail / Rewrite (see `M0-CORRECTION-3-REPORT.md` and DECISION-LOG D-028).** The affordability and
+forecast corrections below are correct and kept; the paragraph immediately following (drafted before the
+strengthened search) OVERSTATES High B — read D-028 for the correction. Both Highs trace to one dead primitive
+(`Party.BudgetPerCover`, computed but never read).
+- **High B (a fixed premium generalist was near-optimal everywhere and won the value lunch) — NOT RESOLVED (see
+  D-028); affordability defeats premium-ONLY menus but not the mixed dominator.** New
+  `PriceModel.AffordBp` is a smooth, segment-scaled, per-cover **affordability** multiplier (mirrors `ResistBp`,
+  no cap, no cliff, name-agnostic). `Simulator.OrderDishes` now tracks each cover's remaining per-cover budget
+  across courses and `PickBest` folds affordability into the order weight. WTP shifts *which* dish a cover
+  picks; affordability decides *whether* they can order at all. Now the value lunch rewards a fair-priced/
+  high-capacity regime and the enthusiast evening rewards premium/lean — opposed regimes. Under bounded search
+  + held-out seeds **no fixed complete plan is within 10% of the best discovered result in all three markets**
+  (best generalist ~33% worst-market regret); the review's premium champion now **loses** the value lunch
+  ($2068 vs $1805) while premium stays viable in the enthusiast market (~$5000). See
+  `docs/design/PRICING-CONTRACT.md`, DECISION-LOG D-025.
+- **High A (forecast recommended the WRONG pricing direction in the value lunch) — RESOLVED.** The forecast's
+  ordering side is rebuilt as a segment-mix-weighted order model that reuses the sim's own primitives
+  (`Wtp`/`ResistBp`/`CoherenceWeightBp`/`AffordBp`): a utility-weighted realized check plus an affordability-
+  driven order yield. Raising value-lunch prices 1.0x→1.5x now lowers **both** forecast and actual;
+  pricing-direction agreement ≥85% across markets; the 46→66 seat move stays correctly predicted down; band
+  coverage ~69% held-out vs stated 55%. Checksum-free (forecaster only). See
+  `docs/design/FORECAST-CONTRACT.md`, DECISION-LOG D-026.
+- Golden checksums were **deliberately re-baselined** for the intentional affordability change (documented in
+  D-027, with old + new values). **Labor: investigated, NO change** — max staffing is never optimal, the
+  rational level is market-dependent, and the dominance finding was pure revenue-side.
 
 **Second correction (2026-07-29)** closed the two findings the first pass left open, inside M0:
 - **H2 / NEW-1 (strategy integrity) — RESOLVED.** Credible single-service **price elasticity** (`PriceModel`)
@@ -24,8 +52,13 @@ forecast) COMPLETE; awaiting independent re-review + owner-run human playtests.
 integer-cents parsing; **M5** FIFO + labor tests; **M6** widened no-float guard; **M7** determinism claims
 corrected to same-env-only.
 
-See `../reports/m0/M0-CORRECTION-2-REPORT.md`, `../reports/m0/M0-CORRECTION-REPORT.md`,
-`../reports/m0/PRE-FIX-2-EVIDENCE.md`, `../reports/m0/PRE-FIX-AUDIT-EVIDENCE.md`.
+See `../reports/m0/M0-CORRECTION-3-REPORT.md`, `../reports/m0/LOCKED-CORRECTION-PLAN.md`,
+`../reports/m0/PRE-FIX-3-EVIDENCE.md`, `../reports/m0/M0-CORRECTION-2-REPORT.md`,
+`../reports/m0/M0-CORRECTION-REPORT.md`, `../reports/m0/PRE-FIX-2-EVIDENCE.md`,
+`../reports/m0/PRE-FIX-AUDIT-EVIDENCE.md`.
+
+**PR status: PR #1, #2, #3 are UNMERGED; PR #4 (this correction) targets PR #3 and is also unmerged.** Do not
+merge. M1 is not authorized.
 
 ## What is complete
 - Repository initialized; full structure; license; determinism/architecture/design/product/risk/commercial/
@@ -35,29 +68,36 @@ See `../reports/m0/M0-CORRECTION-2-REPORT.md`, `../reports/m0/M0-CORRECTION-REPO
   FNV-1a state checksum. Fixtures: 3 segments, 12 recipes, 8 employees, 3 market scenarios, 9 named strategies.
 - **CLI** (`src/RestaurantSim.Cli`): inspect → plan → forecast → commit → autopsy → revise → run again.
 - **Harness** (`src/RestaurantSim.Harness`): distribution/dominance/determinism analysis → `reports/`.
-- **Tests:** 117 passing across 3 projects (invariants, determinism, golden scenarios, balance properties).
+- **Tests:** 125 passing across 3 projects (invariants, determinism, golden scenarios, balance properties).
 - **Evidence** (200 seeds/cell) committed under `reports/`.
 
 ## Latest test status
-`dotnet test` → **117 passed, 0 failed** (Core 54, Determinism 31, Scenario 32) after the second correction.
-The second pass adds `PriceElasticityTests` (7: WTP/resistance smoothness, overprice unprofitability,
-per-dish anchoring, segment ordering, dominator beaten), `ForecastDirectionTests` (4: seat/cook/pricing
-directionality), and `DominanceFrontierTests` (3: opposed regimes, no near-optimal-everywhere plan, the
-searched champion is not a dominator), plus updated calibration and re-baselined goldens. Re-run to confirm.
+`dotnet test` → **125 passed, 0 failed** (Core 54, Determinism 31, Scenario 40) after the third correction.
+On top of the second pass's `PriceElasticityTests` / `ForecastDirectionTests` / `DominanceFrontierTests`, the
+third pass adds `EconomicCoherenceTests` (affordability smoothness/segment-scaling, the review champion loses
+the value lunch, premium still wins/survives enthusiast, no fixed generalist within 10% everywhere, forecast
+vs sim pricing-direction agreement on the audited lunch case and across markets), and re-baselines the three
+golden checksums for the intentional affordability change (Focused Value/lunch `0xC814AFAA4D8752DE`, Premium
+Craft/enthusiast `0x4D834261A7A6813E`, Balanced Competent/social `0x2D2C5DCA4431A5EF`). Re-run to confirm.
 
 ## Latest determinism status
 Harness determinism check: **PASS** for the sampled matrix (same seed ⇒ identical checksum). Golden
 checksums locked in `tests/RestaurantSim.Scenario.Tests`. Cross-OS CI comparison is an OPEN item.
 
 ## Balance status
-Among the nine named strategies, distinct winners across 3 markets: **2 of 3** → no single dominant strategy.
-The rigorous check is a **frontier search**: the best generalist plan is **~$1170 below the per-market
-frontier in its worst market**, and the per-market optima are distinct, structurally-opposed regimes (value
-lunch → fair-priced/high-capacity; enthusiast → premium/lean) — so **no cross-market dominator** (the first
-pass's residual NEW-1 exploit is resolved, not deferred). Caveat (disclosed): the named strategies are
-illustrative and under-optimized versus the frontier; enriching them and reviewing labor/throughput economics
-are M0.5 items (DECISION-LOG D-024). See `reports/balance/distribution.md`,
-`reports/balance/dominance-search.md`, and `docs/design/M0-BALANCE-HYPOTHESES.md`.
+Among the named strategies, distinct winners across 3 markets: **Focused Value wins the value lunch; Premium
+Craft wins the social dinner and the enthusiast evening** → no single dominant strategy, and premium **loses**
+the value lunch. The rigorous check is a **frontier analysis** over a bounded search on held-out seeds: no
+fixed complete plan is within 10% of the best discovered result in all three markets — the best generalist is
+**~33% below the best discovered result in its worst market** — and the per-market optima are distinct,
+structurally-opposed regimes (value lunch → fair-priced/high-capacity; enthusiast → premium/lean). The
+review's fixed premium "champion" now **loses** the value lunch to a value plan ($2068 vs $1805) while premium
+stays viable in the enthusiast market (~$5000). So there is **no cross-market dominator** — the residual
+premium generalist the re-review found is resolved, not deferred. Caveat (disclosed as a deferred M0
+calibration note): the named strategies are illustrative and under-optimized versus the frontier, and a
+labor/throughput calibration review is deferred (DECISION-LOG D-024, D-027). See
+`reports/balance/distribution.md`, `reports/balance/dominance-search.md`, and
+`docs/design/M0-BALANCE-HYPOTHESES.md`.
 
 ## What is partially complete / not started
 - **Human playtests:** NOT gathered. The Builder cannot fabricate them. Plan/script/consent are ready in

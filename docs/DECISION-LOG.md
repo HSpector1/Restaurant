@@ -5,6 +5,80 @@ consequences, owner, and conditions to revisit. Newest first.
 
 ---
 
+### 2026-07-29 · D-028 · CORRECTION to D-025: High B is NOT resolved — a mixed dominator remains (Fail/Rewrite)
+- **Status:** locked · **Owner:** Builder · **Supersedes the "no dominator" result in [[D-025]].**
+- **Decision/finding:** After the affordability fix, a **strengthened** harness search (multi-start hill-climb,
+  per-dish prices, review-champion seeded) found a fixed **mixed "value-chassis + premium-anchor"** plan (Ribeye
+  ~$82, Burger $21, Scallops ~$44, Fondant ~$33, ~48 seats) that is within ~1–2% of the best per-regime plan in
+  **all three markets** on held-out seeds (lunch ~$2178 where a pure-value plan gets ~$735; social ~$4879;
+  enthusiast ~$4793). It is a cross-market dominator. The earlier D-025 "~33% worst-market regret / no dominator"
+  was measured against a **weaker** search that missed this plan — the same class of error the PR#3 review caught.
+- **Why it cannot be closed in M0:** the premium skim of the always-present high-budget minority is **additive
+  profit in every market**; affordability kills premium-ONLY menus but not a mixed menu whose cheap chassis feeds
+  the value majority. Market composition (tested to 80% value) does not close it; lowering premium margins/prices
+  destroys premium play; a value-market penalty is a forbidden hack. This is the single-service / fixed
+  menu-independent arrival mix / no-repeat-visit boundary — an **M1** redesign, not an M0 tune.
+- **Consequence:** the affordability + forecast corrections are **kept** (High A is genuinely fixed; premium-only
+  exploits gone; value diners now budget-bound), but the strategy-integrity gate (§11.1) **cannot be met in M0**.
+  Gate recommendation **Verdict: Fail / Action: Rewrite** (see `M0-CORRECTION-3-REPORT.md` §I). Locked honestly as
+  `EconomicCoherenceTests.KNOWN_RESIDUAL_a_mixed_generalist_still_dominates_every_market`.
+
+### 2026-07-29 · D-027 · Goldens re-baselined for the intentional per-cover affordability change; labor unchanged
+- **Status:** locked · **Owner:** Builder
+- **Decision:** Because per-cover affordability (D-025) intentionally changes the simulated order mix, the three
+  golden checksums were **deliberately re-baselined**: Focused Value/lunch `0xC814AFAA4D8752DE`, Premium
+  Craft/enthusiast `0x4D834261A7A6813E`, Balanced Competent/social `0x2D2C5DCA4431A5EF`. Prior values (from the
+  second correction): Focused Value/lunch `0x290EB112568926A4`, Premium Craft/enthusiast `0xC9AEF12F9CD876DA`,
+  Balanced Competent/social `0x8BC9E9401D27E91B`.
+- **Rationale:** This is the golden policy working as intended — a checksum changes when behavior *intentionally*
+  changes (affordability now binds), documented here rather than preserved by contorting the model.
+- **Labor residual — investigated, NO change.** The review asked whether labor/throughput economics should also
+  be retuned. A dedicated read-only investigation found max staffing is **never** optimal (marginal cook value
+  peaks at 5–6 cooks; the last cook is negative marginal), the rational staffing level is **market-dependent**,
+  and labor runs 19–22% of revenue. The cross-market premium-dominance finding was **pure revenue-side**, so no
+  labor change was made. The named-set enrichment and a fuller labor/throughput calibration review remain
+  disclosed as a deferred M0 calibration note, not hidden.
+- **Revisit:** deferred M0 calibration note (named-set enrichment; labor/throughput review).
+
+### 2026-07-29 · D-026 · Third correction: forecast reuses the sim's order primitives for price-direction consistency (High A)
+- **Status:** locked · **Owner:** Builder
+- **Decision:** The forecast's ordering side is rebuilt as a **segment-mix-weighted order model** that mirrors
+  the sim's `PickBest`, reusing the **same** primitives — `Wtp`, `ResistBp`, `CoherenceWeightBp`, `AffordBp`.
+  The realized check is a utility-weighted average (raising all prices shifts orders to cheaper dishes, so the
+  check rises sub-proportionally) and an affordability/utility-driven **order yield** drops only when a
+  segment's best main is genuinely unaffordable. `MinOrderUtility` was promoted to `Tuning` (shared by sim and
+  forecast); new `ForecastOrderYieldFloorBp = 1000`; `ForecastRealizationFloorBp` raised **4200→5600** to
+  de-bias the completed-cover under-count the reviewer flagged.
+- **Result:** the value-lunch pricing-direction **reversal is fixed** — raising prices 1.0x→1.5x now lowers
+  both the forecast and the actual. Pricing-direction agreement (forecast vs sim) is **≥85%** across markets and
+  the audited case agrees; the 46→66 seat move stays correctly predicted **down**; band coverage ~69% held-out
+  vs a stated 55%. The order model is **checksum-free** (forecaster only; the sim and checksum are untouched).
+- **Consequence:** the forecast can no longer recommend the wrong pricing direction in a budget-constrained
+  market. Locked in `EconomicCoherenceTests` / `ForecastDirectionTests`. See `FORECAST-CONTRACT.md`.
+
+### 2026-07-29 · D-025 · Third correction: per-cover affordability resolves the cross-market premium generalist (High B)
+- **Status:** locked · **Owner:** Builder
+- **Decision:** Add `PriceModel.AffordBp(price, remainingBudget, sensitivityBp)` — a smooth hyperbolic
+  affordability multiplier that mirrors `ResistBp`: full (10000bp) at or below the cover's remaining per-cover
+  budget, decaying above it, strictness scaled by the segment's price sensitivity, floor `AffordFloorBp = 100`
+  (constants `AffordScaleBp = 3000`, `AffordFloorBp = 100`). `Simulator.OrderDishes` now tracks each cover's
+  remaining budget across courses and `PickBest` folds affordability into the order weight, keyed to the party's
+  own jittered `BudgetPerCover`. WTP resistance shifts **which** dish a cover picks; affordability decides
+  **whether** they can order at all — distinct axes.
+- **Root cause it fixes:** `Party.BudgetPerCover` was computed with jitter but **never read** — the sim had no
+  per-cover affordability ceiling, so a premium menu skimmed the high-budget social/enthusiast minority in every
+  market (~95% of a premium plan's value-lunch win). One dead primitive underlay **both** review Highs.
+- **Result:** the value lunch now rewards a fair-priced/high-capacity regime and the enthusiast evening rewards
+  premium/lean — structurally-opposed regimes. Under bounded search and held-out seeds the best fixed generalist
+  is **~33% below the best discovered result in its worst market** (not within 10% anywhere), so **no single
+  fixed complete plan is near-optimal in all three markets**. The review's fixed premium "champion" now **loses**
+  the value lunch to a value plan ($2068 vs $1805) while premium stays viable in the enthusiast market (~$5000).
+- **Constraints honored:** name-agnostic (reads only `(price, remainingBudget, sensitivity)`), integer,
+  deterministic, **no hard cap** (the floor is a soft asymptote), **no cliff**, no fixture-targeted penalty, no
+  labor change, no name/recipe branch, single-service only. Locked in `EconomicCoherenceTests` /
+  `DominanceFrontierTests`. See `PRICING-CONTRACT.md`, `M0-BALANCE-HYPOTHESES.md`, D-026, D-027.
+- **Revisit:** M1 adds reputation/repeat-visits, which give price/budget *durable* teeth beyond one service.
+
 ### 2026-07-29 · D-024 · Dominance is tested against a searched FRONTIER, not the named strategies
 - **Status:** locked · **Owner:** Builder
 - **Decision:** The dominance search now builds a strong per-market **frontier** (random search + a principled
