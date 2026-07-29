@@ -35,7 +35,11 @@ public sealed record SegmentDef(
     int ServiceFailureSensitivity, // 0..1000
     int NoveltyPreference,      // 0..1000
     // satisfaction dimension weights (relative; need not sum to a constant)
-    int WFood, int WWait, int WService, int WValue);
+    int WFood, int WWait, int WService, int WValue,
+    // occasion parameter (menu-responsive demand, M0-DEMAND-REWRITE-CONTRACT): how much this segment's
+    // occasion rewards a broad/varied offer vs a focused one. High = a varied night out (social); low = a
+    // clear focused choice (value lunch / premium destination). Drives the consideration model, not a name branch.
+    int BreadthAffinityBp);
 
 /// <summary>A recipe (fixture). Execution modifies a dish ticket, never this definition.</summary>
 public sealed record RecipeDef(

@@ -108,8 +108,9 @@ public sealed class ServiceSimulator
         int fohCapacity = 0;
         foreach (var f in fohCrew) fohCapacity += FohPartiesPerStaff * f.FohSkill / 1000;
 
-        // --- Demand conversion (arrivals respond to the plan) ---
-        int conversionBp = DemandModel.ConversionBp(world, scenario, plan);
+        // --- Menu-responsive demand: the plan shapes WHO visits and HOW MANY (volume + composition) ---
+        var captured = DemandModel.Capture(world, scenario, plan);
+        int conversionBp = captured.AggregateConversionBp;
 
         // --- Arrival intensity curve (triangular; milli-parties per minute) ---
         int[] intensity = DemandModel.ArrivalCurve(scenario, conversionBp);
@@ -142,7 +143,7 @@ public sealed class ServiceSimulator
                     // door acceptance posture
                     if (!ar.Chance(plan.WalkInAcceptanceBp, FixedMath.Bp)) continue;
                     long pid = nextPartyId++;
-                    var p = MakeParty(world, scenario, pid, t, rng);
+                    var p = MakeParty(world, scenario, captured.CompositionBp, pid, t, rng);
                     demandGenerated++;
                     waiting.Add(p);
                     allParties.Add(p);
@@ -272,13 +273,18 @@ public sealed class ServiceSimulator
 
     // ---- helpers ----
 
-    private static Party MakeParty(M0World world, MarketScenario sc, long pid, int t, RngStreams rng)
+    private static Party MakeParty(M0World world, MarketScenario sc, int[] compositionBp, long pid, int t, RngStreams rng)
     {
         var r = rng.For(RngStream.Party, pid);
-        // segment by mix
-        int roll = r.NextInt(FixedMath.Bp);
-        int acc = 0; SegmentId seg = SegmentId.ValueLunch;
-        for (int s = 0; s < sc.SegmentMixBp.Length; s++) { acc += sc.SegmentMixBp[s]; if (roll < acc) { seg = (SegmentId)s; break; } }
+        // segment by the menu-responsive CAPTURED composition (who this plan actually attracts), not the raw
+        // market pool. Roll against the composition's own total so a non-normalized mix samples correctly.
+        int total = 0; for (int s = 0; s < compositionBp.Length; s++) total += compositionBp[s];
+        SegmentId seg = SegmentId.ValueLunch;
+        if (total > 0)
+        {
+            int roll = r.NextInt(total); int acc = 0;
+            for (int s = 0; s < compositionBp.Length; s++) { acc += compositionBp[s]; if (roll < acc) { seg = (SegmentId)s; break; } }
+        }
         var def = world.Segment(seg);
         int size = PickSize(sc.PartySizeMeanX10, ref r);
         long budget = def.BudgetPerCoverCents + r.Jitter((int)(def.BudgetPerCoverCents / 6));
@@ -528,7 +534,7 @@ public sealed class ServiceSimulator
         // Weak demand = ABNORMALLY low conversion (menu/pricing repelling visits), not normal attrition.
         // Only the shortfall below ~70% of the market's potential counts, so a well-fitted 62%-converting
         // menu is not misread as "weak demand".
-        int weakDemandParties = Math.Max(0, sc.ExpectedArrivals * 7 / 10 - demandGenerated);
+        int weakDemandParties = Math.Max(0, (int)FixedMath.MulDivRound(sc.ExpectedArrivals, Tuning.WeakDemandCaptureFloorBp, FixedMath.Bp) - demandGenerated);
         int weakDemandCovers = (int)((long)weakDemandParties * Math.Max(1000, avgSizeX1000) / 1000);
         long seatLoss = lostSeatCovers * cpcFloored;
         long kitchenLoss = lostWaitCovers * cpcFloored + compLossCents;
@@ -635,7 +641,7 @@ public sealed class ServiceSimulator
     }
 
     private static int weakDemandCount(MarketScenario sc, int demandGenerated)
-        => Math.Max(0, sc.ExpectedArrivals * 7 / 10 - demandGenerated);
+        => Math.Max(0, (int)FixedMath.MulDivRound(sc.ExpectedArrivals, Tuning.WeakDemandCaptureFloorBp, FixedMath.Bp) - demandGenerated);
 
     private static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
 
