@@ -6,13 +6,15 @@ namespace RestaurantSim.Scenario.Tests;
 /// <summary>Golden scenarios: fixed restaurant, fixed seed, fixed commands, locked expected checksum.</summary>
 public class GoldenScenarioTests
 {
-    // Re-baselined after the economic-coherence correction (per-cover affordability changed sim ordering
-    // deliberately; see DECISION-LOG D-025 and reports/m0/M0-CORRECTION-3-REPORT.md). Prior baseline:
-    // Focused Value 0x290EB112568926A4, Premium Craft 0xC9AEF12F9CD876DA, Balanced Competent 0x8BC9E9401D27E91B.
+    // Re-baselined after the menu-responsive demand rewrite (arrival volume & composition now respond to the
+    // menu, MakeParty samples the captured mix, the lunch pool was aligned to its value-heavy identity, and the
+    // Focused Value strategy was rebuilt as a full-throughput value operation; see M0-DEMAND-REWRITE-CONTRACT.md
+    // and reports/m0/demand-rewrite/candidate-1.md). Prior baseline (economic-coherence correction):
+    // Focused Value 0xC814AFAA4D8752DE, Premium Craft 0x4D834261A7A6813E, Balanced Competent 0x2D2C5DCA4431A5EF.
     [Theory]
-    [InlineData("Focused Value", "lunch-rush", 0xC814AFAA4D8752DEUL)]
-    [InlineData("Premium Craft", "enthusiast-evening", 0x4D834261A7A6813EUL)]
-    [InlineData("Balanced Competent", "social-dinner", 0x2D2C5DCA4431A5EFUL)]
+    [InlineData("Focused Value", "lunch-rush", 0xFB04479B19656E6BUL)]
+    [InlineData("Premium Craft", "enthusiast-evening", 0x198E44A139793975UL)]
+    [InlineData("Balanced Competent", "social-dinner", 0x6CBD8F76B46A51E1UL)]
     public void Golden_checksums_are_stable(string strategyName, string scenarioId, ulong expected)
     {
         var w = M0Content.World();
