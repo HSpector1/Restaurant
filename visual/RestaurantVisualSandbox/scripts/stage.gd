@@ -31,14 +31,14 @@ static func setup(root: Node, treatment := "A") -> void:
 		sun.light_energy = 1.35
 		sun.light_color = Color("fff2d9")
 	else:  # "A"
-		env.background_color = Color("11151b")
-		env.ambient_light_color = Color("8b93a1")
-		env.ambient_light_energy = 0.5
+		env.background_color = Color("161b22")
+		env.ambient_light_color = Color("aab4c2")
+		env.ambient_light_energy = 0.75
 		env.ssao_enabled = true
 		env.ssao_intensity = 1.0
 		env.ssao_radius = 0.5
-		sun.light_energy = 1.0
-		sun.light_color = Color("ffffff")
+		sun.light_energy = 1.25
+		sun.light_color = Color("fff6ea")
 
 	we.environment = env
 	root.add_child(we)

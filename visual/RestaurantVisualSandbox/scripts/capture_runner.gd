@@ -68,7 +68,7 @@ func _run_shot(shot: Dictionary) -> bool:
 	var rig := _find_rig(inst)
 	if rig and shot.get("cam", "") != "":
 		rig.interactive = false
-		match String(shot["cam"]).to_lower():
+		match str(shot["cam"]).to_lower():
 			"iso": rig.set_mode(CameraRig.Mode.ISO_A)
 			"orbit": rig.set_mode(CameraRig.Mode.ORBIT_B)
 			"hybrid": rig.set_mode(CameraRig.Mode.HYBRID_C)
@@ -114,16 +114,24 @@ func _parse_args(argv: PackedStringArray) -> Dictionary:
 	return d
 
 func _to_vec3(s: Variant, fallback: Vector3) -> Vector3:
-	if s == null or String(s) == "":
+	if s == null:
 		return fallback
 	if s is Array and s.size() == 3:
 		return Vector3(s[0], s[1], s[2])
-	var parts := String(s).split(",")
+	var text := str(s)
+	if text == "":
+		return fallback
+	var parts := text.split(",")
 	if parts.size() == 3:
 		return Vector3(parts[0].to_float(), parts[1].to_float(), parts[2].to_float())
 	return fallback
 
 func _to_f(s: Variant, fallback: float) -> float:
-	if s == null or String(s) == "":
+	if s == null:
 		return fallback
-	return String(s).to_float()
+	if s is float or s is int:
+		return float(s)
+	var text := str(s)
+	if text == "":
+		return fallback
+	return text.to_float()
