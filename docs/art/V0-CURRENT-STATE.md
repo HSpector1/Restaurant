@@ -22,7 +22,9 @@ Last updated: 2026-07-29.
 | Engine | Godot 4.7.1-stable (`4.7.1.stable.official.a13da4feb`) |
 | Renderer | Forward+, Metal 4.0 |
 | Language | GDScript only (no C#) |
-| Merged? | No. Nothing merged. The three M0 backend branches are untouched. |
+| Merged? | No. Nothing merged. The three M0 backend branches (PRs #1-3) are untouched. |
+| PR | **Open: [#4](https://github.com/HSpector1/Restaurant/pull/4)** (unmerged, "do not merge, Art PM review"). |
+| Verification | Independent 3-agent adversarial pass (boundary / evidence / definition-of-done): **non-blocking PASS**; findings addressed. |
 | Latest Art PM decision | **None yet — awaiting review.** V0 recommends; it does not approve. |
 
 **Repo isolation.** The branch was cut from `origin/main` at base-only commit `06f0a7e`.

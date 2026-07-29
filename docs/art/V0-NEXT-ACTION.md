@@ -19,8 +19,11 @@ simulation, or merge its own PR. Those decisions belong to Howard & Aaron.
 
 ## The ONE next authorized action
 
-**Open the V0 pull request for Art PM review, then run the lightweight human visual test
-(§30) with Howard & Aaron.**
+The V0 pull request is **now open — PR #4** (`prototype/v0-3d-restaurant-sandbox` → `main`,
+unmerged, "do not merge"). So the single next authorized action is:
+
+**Run the lightweight human visual test (§30) with Howard & Aaron against PR #4's evidence,
+then make the one Art PM decision in the report (§K).**
 
 That is the entire authorized scope of the next step. Nothing beyond it is authorized (see
 "Explicitly NOT authorized" below).
@@ -31,7 +34,7 @@ That is the entire authorized scope of the next step. Nothing beyond it is autho
 | --- | --- |
 | Branch | `prototype/v0-3d-restaurant-sandbox` (from `origin/main` @ `06f0a7e`, base only) |
 | Commits | several commits ahead of `origin/main` (run `git log --oneline origin/main..HEAD`); working tree clean |
-| PR | **Not yet opened** — opening it is step 1 below |
+| PR | **Open: [#4](https://github.com/HSpector1/Restaurant/pull/4)** — unmerged, "do not merge, Art PM review" |
 | M0 backend branches | Untouched. Nothing merged. |
 | Remote | `origin` → `github.com/HSpector1/Restaurant.git` |
 
