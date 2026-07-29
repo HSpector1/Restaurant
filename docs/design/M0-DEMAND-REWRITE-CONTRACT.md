@@ -79,11 +79,26 @@ independent technical re-review), or does it hit a §7 fail condition (Rewrite/A
 ---
 
 ## Implementation status & the load-bearing risk (honest)
-**Not implemented.** A first prototype (v1: `RestaurantOffer` = average main price; consideration = price-level
-fit × identity fit; captured mix + a mix-weighted `drawBp` volume scalar) was built and measured on held-out
-seeds and **FAILED both ways**: the mixed dominator still won all three markets (0% regret), and focused
-value/premium plans got *weaker* (the mix-weighted `drawBp` penalized focused menus, and price-level fit alone
-does not deter the minority skim). v1 was reverted (branch kept clean).
+**IMPLEMENTED (Candidate 1, "relevant-option depth"). Verdict: Conditional-Pass / Continue.** See
+`reports/m0/M0-DEMAND-REWRITE-REPORT.md` (§A–H) and `reports/m0/demand-rewrite/candidate-1.md` (iteration log).
+`DemandModel.Capture` now sets arrival volume AND composition from per-segment depth + positioning focus +
+occasion variety + a representative price-position gate; purchase stays separate. The per-market frontiers are
+now **distinct regimes** (value wins lunch, premium wins enthusiast, mixed wins social); manipulation-resistant,
+legible, deterministic; 139 tests green. **The strict universal-generalist gate (§16 below) is borderline-missed
+on held-out seeds** (premium-anchored generalist worst-market regret ~6–13%, median ~9%; dominator on 2/3 fresh
+bases). Decisive cause is ECONOMIC (market-agnostic consideration ⟹ a premium menu serves the same fraction of
+every market's premium slice, and premium multi-course checks earn ~5× a value cover), so no composition
+candidate can close it; it needs an economic rebalance or the excluded systems. One principled fixture change was
+made (lunch pool 65→82% value, matching its "value-heavy" identity); pushing to ~95% to force the gate was
+declined as gate-chasing. **Owner decision (§18) required.**
+
+The failed v1 prototype (below) is preserved as evidence:
+**v1 (reverted):** `RestaurantOffer` = average main price; consideration = price-level fit × identity fit;
+captured mix + a mix-weighted `drawBp` volume scalar. Measured on held-out seeds it **FAILED both ways**: the
+mixed dominator still won all three markets (0% regret), and focused value/premium plans got *weaker* (the
+mix-weighted `drawBp` penalized focused menus, and price-level fit alone does not deter the minority skim). The
+surviving Candidate 1 fixes this by (a) driving composition from undistorted per-segment ratios, not a
+mix-weighted scalar, and (b) using a mean-price position gate + occasion-specific depth rather than price alone.
 
 **Lesson / critical uncertainty (per §33):** consideration based on price-fit + best-dish-fit is *necessary
 but insufficient* — a mixed menu genuinely fits everyone somewhat, so a naive model lets it attract everyone

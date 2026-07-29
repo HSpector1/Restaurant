@@ -5,6 +5,43 @@ consequences, owner, and conditions to revisit. Newest first.
 
 ---
 
+### 2026-07-30 · D-029 · Menu-responsive demand rewrite: distinct regimes achieved; universal-generalist gate borderline (economic root cause)
+- **Status:** provisional · **Owner:** Builder → owners · **Follows** the PR #5 adjudication (D-028's Fail/Rewrite,
+  refined: the fix is a headless demand-model rewrite, not M1). Branch `rewrite/m0-menu-responsive-demand`.
+- **Decision/finding:** Replaced menu-independent arrival composition with a **menu-responsive consideration
+  model** (`DemandModel.Capture`): per-segment depth + positioning focus + occasion variety + a representative
+  price-position gate set BOTH arrival volume and composition; purchase (`PickBest`) stays separate. This makes
+  the per-market frontiers **distinct regimes** — value/throughput wins the value lunch, premium wins the
+  enthusiast evening, mixed wins social — which the old fixed-composition model could not. Manipulation-resistant
+  (filler/never-ordered/anchor bounded), legible, deterministic; forecast reuses the same `Capture`.
+- **Residual (honest):** the strict "no plan within 10% of the frontier in every market" gate is **borderline-
+  missed on held-out seeds** — a premium-anchored generalist's worst-market regret is ~6–13% (median ~9%, sweep
+  over 4 bases), dominator on 2/3 fresh bases. **Decisive cause (economic, not demand):** consideration is
+  market-name-agnostic, so a premium menu serves the same fraction of the premium slice in every market, and
+  premium multi-course checks (~5× a value cover) make that profitable everywhere. Regret is fixed by (pool mix)
+  × (per-cover economics), both outside the demand model → no composition candidate (C1–C4) can close it. This is
+  the concrete answer to §22's "does the product need an economic rebalance / broader redesign": **yes, the
+  residual needs an economic rebalance or the excluded systems (reputation/repeat-visits), NOT abandoning the
+  demand model** (which is correct and kept).
+- **One fixture change:** lunch pool 65→82% value + 120→150 arrivals, to match its stated "value-heavy,
+  high-volume" identity (achieves 3 of 4 gates). Pushing further (~95% value) to force the 4th gate is
+  gate-chasing and was declined. Flagged for owner scrutiny.
+- **Consequence / gate:** `Verdict: Conditional-Pass / Action: Continue` (open PR for independent review + owner
+  decision). Supersedes D-028's "needs M1" framing: the demand rewrite (headless, in scope) delivered most of the
+  property; the remaining residual is economic. Goldens re-baselined (see D-030). Do not merge / no human tests /
+  no M1. Full report: `reports/m0/M0-DEMAND-REWRITE-REPORT.md`; iteration evidence:
+  `reports/m0/demand-rewrite/candidate-1.md`.
+
+### 2026-07-30 · D-030 · Goldens re-baselined for the demand rewrite; Focused Value strategy rebuilt
+- **Status:** locked · **Owner:** Builder
+- **Decision:** The menu-responsive demand changes (arrival volume/composition, MakeParty sampling the captured
+  mix, the value-heavy lunch pool) and the rebuilt **Focused Value** strategy (a full-throughput value operation
+  so a value plan wins the value-heavy lunch) intentionally change the simulated order stream, so the three
+  golden checksums were re-baselined: Focused Value/lunch `0xFB04479B19656E6B`, Premium Craft/enthusiast
+  `0x198E44A139793975`, Balanced Competent/social `0x6CBD8F76B46A51E1`. Prior (D-027): `0xC814AFAA4D8752DE` /
+  `0x4D834261A7A6813E` / `0x2D2C5DCA4431A5EF`. Also recalibrated the causal report's weak-demand attraction floor
+  (70%→35% of pool) for the new demand regime (does not affect the checksum; cause strings are not hashed).
+
 ### 2026-07-29 · D-028 · CORRECTION to D-025: High B is NOT resolved — a mixed dominator remains (Fail/Rewrite)
 - **Status:** locked · **Owner:** Builder · **Supersedes the "no dominator" result in [[D-025]].**
 - **Decision/finding:** After the affordability fix, a **strengthened** harness search (multi-start hill-climb,
