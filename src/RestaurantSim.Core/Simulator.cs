@@ -314,19 +314,19 @@ public sealed class ServiceSimulator
         for (int cover = 0; cover < p.Size; cover++)
         {
             // main (always attempted)
-            var main = PickBest(byCourse, Course.Main, seg, menu, 60, ref choice, menuMedianPrice);
+            var main = PickBest(byCourse, Course.Main, seg, menu, ref choice, menuMedianPrice);
             if (main == null) continue; // this cover finds no acceptable main
             AddDish(world, p, main, menu, ref nextDishId, stations, complexityPenaltyBp);
             // starter
             if (choice.Chance(seg.StarterProbBp, FixedMath.Bp))
             {
-                var st = PickBest(byCourse, Course.Starter, seg, menu, 20, ref choice, menuMedianPrice);
+                var st = PickBest(byCourse, Course.Starter, seg, menu, ref choice, menuMedianPrice);
                 if (st != null) AddDish(world, p, st, menu, ref nextDishId, stations, complexityPenaltyBp);
             }
             // dessert
             if (choice.Chance(seg.DessertProbBp, FixedMath.Bp))
             {
-                var de = PickBest(byCourse, Course.Dessert, seg, menu, 20, ref choice, menuMedianPrice);
+                var de = PickBest(byCourse, Course.Dessert, seg, menu, ref choice, menuMedianPrice);
                 if (de != null) AddDish(world, p, de, menu, ref nextDishId, stations, complexityPenaltyBp);
             }
         }
@@ -344,10 +344,9 @@ public sealed class ServiceSimulator
     // fit), rather than everyone ordering the single best dish. This spreads station load realistically
     // and is why a one-standout menu concentrates pressure while a coherent menu balances it.
     private static RecipeDef? PickBest(Dictionary<Course, List<RecipeDef>> byCourse, Course course,
-        SegmentDef seg, Dictionary<int, long> menu, int budgetSharePct, ref SplitMix64 choice, long menuMedianPrice)
+        SegmentDef seg, Dictionary<int, long> menu, ref SplitMix64 choice, long menuMedianPrice)
     {
         if (!byCourse.TryGetValue(course, out var list) || list.Count == 0) return null;
-        long shareBudget = seg.BudgetPerCoverCents * budgetSharePct / 100;
         var weights = new long[list.Count];
         long total = 0;
         for (int i = 0; i < list.Count; i++)
@@ -355,8 +354,9 @@ public sealed class ServiceSimulator
             var r = list[i];
             int appeal = r.Appeal[(int)seg.Id];
             long price = menu[r.Id];
-            int overBp = (int)Math.Max(0, FixedMath.MulDivRound(price, FixedMath.Bp, Math.Max(1, shareBudget)) - FixedMath.Bp);
-            int priceFit = FixedMath.Clamp(FixedMath.Bp - overBp * seg.PriceSensitivityBp / FixedMath.Bp, 300, 10000);
+            // absolute single-service price resistance vs willingness-to-pay for this dish (anchored to its
+            // suggested price + quality, so a uniformly overpriced menu cannot dodge it via its own median).
+            int priceFit = PriceModel.ResistBp(price, PriceModel.Wtp(r, seg), seg.PriceSensitivityBp);
             int novelty = 1000 - Math.Abs(seg.NoveltyPreference - r.PrepComplexity);
             int u = (int)FixedMath.MulDivRound((long)appeal * priceFit, 1, FixedMath.Bp) + novelty / 40;
             long w = u < MinOrderUtility ? 0 : (long)u * u; // square sharpens preference but still spreads

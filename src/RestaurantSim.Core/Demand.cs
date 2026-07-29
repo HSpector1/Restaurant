@@ -17,12 +17,11 @@ public static class DemandModel
         {
             var seg = world.Segment((SegmentId)s);
             int bestAppeal = mains.Max(r => r.Appeal[s]);
-            long budgetMain = seg.BudgetPerCoverCents * 6 / 10;
             var top = mains.OrderByDescending(r => r.Appeal[s]).ThenBy(r => r.Id).First();
             long typicalMainPrice = menu[top.Id];
             int appealFactor = FixedMath.Clamp(bestAppeal * 10, 2000, 10000);
-            int overBp = (int)Math.Max(0, FixedMath.MulDivRound(typicalMainPrice, FixedMath.Bp, Math.Max(1, budgetMain)) - FixedMath.Bp);
-            int priceFactor = FixedMath.Clamp(FixedMath.Bp - overBp * seg.PriceSensitivityBp / FixedMath.Bp, 800, 10000);
+            // absolute price resistance vs the segment's willingness to pay for its favourite main
+            int priceFactor = PriceModel.ResistBp(typicalMainPrice, PriceModel.Wtp(top, seg), seg.PriceSensitivityBp);
             int segConv = (int)FixedMath.MulDivRound(9000L * appealFactor / FixedMath.Bp * priceFactor, 1, FixedMath.Bp);
             conv += (long)sc.SegmentMixBp[s] * segConv;
         }

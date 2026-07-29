@@ -44,8 +44,23 @@ public static class Tuning
     // swings with operating leverage). Wide and skewed low. ForecastStatedConfidenceBp is the MEASURED
     // coverage across strategies/markets, stated truthfully rather than aspirationally.
     public const int ForecastBandDownBp = 5800;
-    public const int ForecastBandUpBp = 2800;
-    public const int ForecastStatedConfidenceBp = 5500; // measured aggregate coverage ~62%; stated below that
+    public const int ForecastBandUpBp = 4800;
+    public const int ForecastStatedConfidenceBp = 5500;  // stated below the measured held-out coverage
+    public const int ForecastOverAcceptWasteBp = 8000;   // fraction of a wasted cover's ingredient charged when seats exceed the kitchen
+
+    // --- Single-service price elasticity (PriceModel) ---
+    // Willingness-to-pay = suggested price x tolerance. Tolerance grows with a segment's premium-room
+    // (10000 - price sensitivity) and with dish quality above a reference. Resistance above WTP is a
+    // smooth hyperbolic decay whose steepness is the segment's price sensitivity. All name-agnostic.
+    public const int PriceToleranceBaseBp = 6000;     // premium-room -> base tolerance above suggested price
+    public const int PriceQualityRefLevel = 650;      // quality above this widens tolerance
+    public const int PriceQualityToleranceDiv = 650;  // divisor scaling the quality tolerance bonus
+    // Anchored so a MAXIMALLY price-sensitive diner (sens 10000) retains ~1/3 of demand at ~8% over WTP,
+    // which makes premium pricing genuinely CONTEXTUAL: it wins the enthusiast market it fits and loses the
+    // value lunch rush. Every value in [350,600] already defeats the uniform-overprice dominator, so
+    // dominance does not pin this constant; the elasticity target does.
+    public const int PriceResistScaleBp = 450;        // lower -> steeper resistance above WTP
+    public const int PriceResistanceFloorBp = 300;    // demand never quite reaches zero (smooth asymptote)
 
     public static int CoherenceWeightBp(long dishPriceCents, long menuMedianPriceCents, int segPriceSensitivityBp)
     {

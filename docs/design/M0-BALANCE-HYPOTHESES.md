@@ -79,3 +79,57 @@ The independent audit refuted the bare claim "no dominant strategy." Two correct
 incoherence exploit is fixed, and one price-elasticity exploit remains — a manifestation of the disclosed
 no-repeat-visit M0 boundary, deferred to M0.5.* This is a fair basis for the M0 gate; it is not the
 unqualified "dominance ruled out."
+
+---
+
+## Second-correction update (strategy-integrity + forecast, 2026-07-29)
+
+The residual **NEW-1** exploit above is now **resolved inside M0**, not deferred, and the forecast that used
+to reverse the seat decision is corrected. See `PRICING-CONTRACT.md`, `FORECAST-CONTRACT.md`, DECISION-LOG
+D-020..D-023.
+
+- **NEW-1 fixed with credible single-service price elasticity.** Willingness-to-pay is anchored to each
+  dish's **own** suggested price (not the menu median, which the uniform-overprice menu hid behind), so
+  overpricing every dish now costs real demand in the current service. The uniformly-overpriced coherent menu
+  is regression-locked as beaten in `PriceElasticityTests`.
+- **No cross-market dominator — tested against a searched FRONTIER, not the named strategies.** An independent
+  verifier correctly showed that "beats every named market winner" is a weak signal: the named strategies are
+  under-optimized (Focused Value makes ~$450 in the lunch rush where a fair-priced, fully-staffed
+  Burger+Ribeye+Fish plan makes ~$2350). The strengthened search builds a strong per-market frontier and asks
+  whether any single plan is near-optimal in ALL three markets. It is not: the best generalist is **~$1170
+  below the frontier in its worst market**, and the per-market optima are distinct, structurally-opposed
+  regimes (lunch → fair-priced/high-capacity; enthusiast → premium/lean). Locked in `DominanceFrontierTests`,
+  reported in `reports/balance/dominance-search.md`. See DECISION-LOG D-024.
+- **Premium stays viable but becomes CONTEXTUAL.** Premium Craft now wins **only** the enthusiast evening and
+  **loses the value lunch rush and the social dinner** to Focused Value. This *restores* pre-registered **H1**
+  (the value lunch punishes premium), which the first correction's coarser model had let slip.
+
+Winners by market (200 seeds/cell, `reports/balance/distribution.md`), winner **bold**:
+
+| Strategy | lunch | social | enthusiast |
+|---|--:|--:|--:|
+| Focused Value | **+$453** | **+$1091** | +$671 |
+| Premium Craft | −$151 | +$618 | **+$2149** |
+| Balanced Competent | −$108 | +$692 | +$1255 |
+| Broad Menu | −$142 | +$384 | +$1392 |
+| Overcapacity / Understaffed / Overpriced / Station Bottleneck / Intentionally Bad | all negative | mostly negative | mostly negative |
+
+- **Distinct winners: 2/3** (Focused Value, Premium Craft) — no single dominant strategy, unchanged.
+- **Context clearly changes the winner:** value pricing wins the two price-led markets; premium craft wins
+  the one quality-led market. "Premium is not always best" and "the highest prices are not automatically
+  best" now hold *strictly* — premium wins exactly the one market it fits.
+- **The lunch rush is a thin market:** only Focused Value clears the +$150 profitable bar there. That is
+  realistic for a high-volume, price-sensitive crowd and is a within-market observation, not a breach of the
+  cross-market non-dominance bar.
+
+**Forecast integrity.** The forecast now models the per-station kitchen wall and the waste from seating past
+it, so raising seats past the kitchen bind no longer *raises* the prediction. Held-out **seat-direction
+agreement is 11/12**; contribution-band coverage is 66% in-harness / 73% held-out against a stated 55%.
+
+**Updated honest claim:** *No single plan is near-optimal across all three markets — the best generalist is
+~$1170 below the per-market frontier in its worst market, and the per-market optima are distinct,
+structurally-opposed regimes. Premium pricing is viable but contextual (wins only where it fits); value/fair
+pricing wins the price-led markets; poor strategies fail legibly; and the forecast is directionally correct
+on the capacity decision it used to reverse.* Disclosed caveats for M0.5: the named strategy set is
+illustrative and under-optimized versus the frontier, and lean strategies underperform enough that
+labor/throughput economics deserve a calibration review (DECISION-LOG D-024).
