@@ -346,7 +346,9 @@ for (int m = 0; m < 3; m++) { long d = gmed[m] - frontier[m]; if (d < bestWorstD
 int worstRegretPct = frontier[worstMkt] > 0 ? (int)(100 - 100L * gmed[worstMkt] / frontier[worstMkt]) : 0;
 bool dominatorExists = worstRegretPct <= 10;   // within 10% of the frontier in ALL three markets
 int dominators = dominatorExists ? 1 : 0; long materialMargin = nearFrontierMargin;
-ds.AppendLine($"Searched **{pool.Count}** configurations (4x800 random + archetype sweep + review champion) x {searchSeeds} seeds each, held-out base 900000, then multi-start hill-climbed each market frontier and the best generalist (per-dish price/seat/staff moves).");
+ds.AppendLine($"Searched **{pool.Count}** configurations (4x800 random + archetype sweep + review champion) x {searchSeeds} seeds each (fixed; not affected by --seeds), held-out base **{searchBaseSeed}**, then multi-start hill-climbed each market frontier and the best generalist (per-dish price/seat/staff moves).");
+ds.AppendLine();
+ds.AppendLine($"> NOTE: the best-generalist worst-market regret is seed-base-dependent and straddles the 10% threshold (measured ~6-17% across held-out bases; median ~9%). Read the DISTRIBUTION across bases, not this single run's binary verdict. See reports/m0/M0-DEMAND-REWRITE-REPORT.md §C.");
 ds.AppendLine();
 ds.AppendLine("## Per-market frontier (best contribution found) — the plans are DISTINCT");
 ds.AppendLine();

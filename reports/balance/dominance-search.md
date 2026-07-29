@@ -3,7 +3,9 @@
 Question: does a SINGLE plan sit near the best-achievable contribution in ALL three markets
 (a cross-market dominator), or are the per-market optima DISTINCT plans (healthy context-dependence)?
 
-Searched **3321** configurations (4x800 random + archetype sweep + review champion) x 80 seeds each, held-out base 900000, then multi-start hill-climbed each market frontier and the best generalist (per-dish price/seat/staff moves).
+Searched **3321** configurations (4x800 random + archetype sweep + review champion) x 80 seeds each (fixed; not affected by --seeds), held-out base **271828182**, then multi-start hill-climbed each market frontier and the best generalist (per-dish price/seat/staff moves).
+
+> NOTE: the best-generalist worst-market regret is seed-base-dependent and straddles the 10% threshold (measured ~6-17% across held-out bases; median ~9%). Read the DISTRIBUTION across bases, not this single run's binary verdict. See reports/m0/M0-DEMAND-REWRITE-REPORT.md §C.
 
 ## Per-market frontier (best contribution found) — the plans are DISTINCT
 

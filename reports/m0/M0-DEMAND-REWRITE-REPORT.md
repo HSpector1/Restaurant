@@ -65,16 +65,26 @@ lacked the premium depth to become their destination", "social groups responded 
 
 The per-market optima are now **distinct regimes**: value/throughput wins the value lunch, a premium op wins the
 enthusiast evening, a mixed/varied op wins social. This is the core product property the rewrite establishes and
-the previous fixed-composition model could not. Generalist worst-market regret **held-out sweep**:
+the previous fixed-composition model could not. Generalist worst-market regret **held-out sweep** (worst market
+is enthusiast-evening in every case; builder bases + independent-verifier bases pooled):
 
-| search base | worst-market regret | dominator (≤10%)? |
-|---|--:|:--:|
-| 900000 (tuning; exposed) | 17% | no |
-| 271828182 (held-out) | 6% | YES |
-| 161803398 (held-out) | 9% | YES |
-| 141421356 (held-out) | 13% | no |
+| search base | worst-market regret | dominator (≤10%)? | source |
+|---|--:|:--:|---|
+| 271828182 | 6% | YES | builder |
+| 314159265 | 6% | YES | verifier |
+| 112358132 | 8% | YES | verifier |
+| 161803398 | 9% | YES | builder |
+| 141421356 | 13% | no | builder |
+| 999999937 | 14% | no | verifier |
+| 900000 (tuning; exposed) | 17% | no | builder |
 
-Held-out median ≈ 9% — the universal-generalist gate is **borderline-missed** (dominator on 2 of 3 fresh bases).
+Held-out center of mass ≈ 6–9% (median ~9%) — the universal-generalist gate is **borderline-missed** (dominator
+on the majority of fresh bases). No hard dominator anywhere (nothing near <2%, the old failure mode) and no
+clean robust pass (>15% on only the exposed/tuning base). **An independent read-only verifier re-ran the full
+suite (139/139), this sweep, the manipulation suite, and determinism on fresh bases and returned VERIFIED WITH
+CAVEATS** — all five substantive claims hold; caveats were report/CLI-hygiene only (the in-tool binary
+DOMINATOR verdict flips across bases at the 10% line — read the distribution, not one run; a hardcoded-base
+provenance string and the --seeds/search-seeds independence, both now fixed).
 
 ## D. Known-plan results (held-out; tests in DemandModelTests, EconomicCoherenceTests)
 
