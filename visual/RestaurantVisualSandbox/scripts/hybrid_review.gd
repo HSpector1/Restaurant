@@ -1,0 +1,63 @@
+extends Node3D
+## Loop-4 hybrid review. Args: --mode=lineup|clip|compare --char=NAME --clip=idle|walk|sit|reach --closeup=1
+const GEN := "res://assets/generated/%s.glb"
+const CLIP := {"idle": "Idle", "walk": "Walk", "sit": "Sitting_Idle", "reach": "PickUp_Table"}
+
+func _ready() -> void:
+	_warm()
+	add_child(Placeholder.floor_tile(Vector2(8, 5), Color("2c2620")))
+	var mode := _arg("mode", "lineup")
+	var clip := _arg("clip", "idle")
+	var cam := Camera3D.new(); add_child(cam); cam.current = true
+	if mode == "lineup":
+		var chars := ["CHAR_Hybrid_Server_Average", "CHAR_Hybrid_Server_Slim", "CHAR_Hybrid_Cook_Average", "CHAR_Hybrid_Cook_Broad"]
+		var x := -2.4
+		for c in chars:
+			_spawn(c, Vector3(x, 0, 0), "Idle"); _lab(c.replace("CHAR_Hybrid_", ""), Vector3(x, 2.1, 0), Color("e8dcc2")); x += 1.6
+		cam.position = Vector3(0, 1.35, 4.6); cam.look_at(Vector3(0, 1.0, 0))
+	elif mode == "compare":
+		_spawn("CHAR_Base_Average", Vector3(-0.9, 0, 0), CLIP.get(clip, "Idle")); _lab("A procedural", Vector3(-0.9, 2.05, 0), Color("ffd166"))
+		_spawn(_arg("char", "CHAR_Hybrid_Server_Average"), Vector3(0.9, 0, 0), CLIP.get(clip, "Idle")); _lab("C hybrid", Vector3(0.9, 2.05, 0), Color("52b788"))
+		cam.position = Vector3(0, 1.15, 3.7); cam.look_at(Vector3(0, 0.95, 0))
+	else:
+		var ch := _arg("char", "CHAR_Hybrid_Cook_Average")
+		_spawn(ch, Vector3.ZERO, CLIP.get(clip, "Idle"))
+		if _arg("closeup", "") != "":
+			cam.position = Vector3(0.85, 1.3, 1.5); cam.look_at(Vector3(0, 1.1, 0))
+		else:
+			cam.position = Vector3(0, 1.1, 3.2); cam.look_at(Vector3(0, 0.95, 0))
+
+func _spawn(name: String, pos: Vector3, clip: String) -> Node3D:
+	var packed = load(GEN % name)
+	if packed == null:
+		_lab("MISSING " + name, pos + Vector3(0, 1, 0), Color.RED); return Node3D.new()
+	var n = packed.instantiate(); n.position = pos; add_child(n)
+	var ap := _find(n, "AnimationPlayer") as AnimationPlayer
+	if ap:
+		var real := clip
+		if not ap.has_animation(real):
+			for a in ap.get_animation_list():
+				if String(a).findn(clip) >= 0: real = a; break
+		if ap.has_animation(real):
+			ap.get_animation(real).loop_mode = Animation.LOOP_LINEAR
+			ap.play(real); ap.seek(0.6, true)
+	return n
+
+func _lab(t, pos, col): var l := Placeholder.label(t, 0.13, col); l.position = pos; add_child(l)
+func _warm():
+	var we := WorldEnvironment.new(); var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR; e.background_color = Color("20242b")
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color("b4bccb"); e.ambient_light_energy = 0.6
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES; e.ssao_enabled = true; we.environment = e; add_child(we)
+	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-42, -38, 0); sun.light_energy = 1.35; sun.shadow_enabled = true; add_child(sun)
+	var fill := DirectionalLight3D.new(); fill.rotation_degrees = Vector3(-20, 150, 0); fill.light_energy = 0.35; add_child(fill)
+func _find(n, t):
+	if n.get_class() == t: return n
+	for c in n.get_children():
+		var r = _find(c, t)
+		if r: return r
+	return null
+func _arg(key: String, d: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--%s=" % key): return a.split("=", 1)[1]
+	return d

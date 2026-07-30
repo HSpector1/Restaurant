@@ -1,4 +1,7 @@
-"""V0 riggable character base — shared skeleton, skinned continuous mesh, animation clips.
+"""SUPERSEDED procedural foundation — retained for evidence, NOT production continuation.
+Replaced by the Quaternius CC0 hybrid (build_hybrid.py) per the Loop-4 gate. Loops 1-3 kept as pipeline evidence.
+
+V0 riggable character base — shared skeleton, skinned continuous mesh, animation clips.
 blender --background --python tools/blender/build_rig.py -- --out DIR [--clips Idle,Walk,...] [--profiles slim,average,broad]
 
 Deformation strategy: build a CONTINUOUS body from overlapping tapered cylinders, apply a

@@ -1,0 +1,7 @@
+=== VALIDATOR: each hybrid GLB (skin/joints/clips/meshes/tris) ===
+CHAR_Hybrid_Cook_Average.glb       skin=1 joints=65 clips=43 meshes=11 tris=15499 weighted=True
+CHAR_Hybrid_Cook_Broad.glb         skin=1 joints=65 clips=43 meshes=11 tris=15499 weighted=True
+CHAR_Hybrid_Server_Average.glb     skin=1 joints=65 clips=43 meshes=10 tris=15423 weighted=True
+CHAR_Hybrid_Server_Slim.glb        skin=1 joints=65 clips=43 meshes=10 tris=15423 weighted=True
+=== perf counters (hybrid runtime scene) ===
+[hperf] draw_calls=0 prims=0 vram_mb=0.0 skeletons=4
