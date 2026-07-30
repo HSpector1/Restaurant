@@ -7,17 +7,136 @@ using RestaurantSim.Core;
 int seeds = 200;
 string outDir = "reports";
 ulong baseSeed = 700_000UL;
+ulong searchBaseSeed = 900_000UL;
 for (int i = 0; i < args.Length; i++)
 {
     if (args[i] == "--seeds" && i + 1 < args.Length) seeds = int.Parse(args[++i]);
     else if (args[i] == "--out" && i + 1 < args.Length) outDir = args[++i];
     else if (args[i] == "--base" && i + 1 < args.Length) baseSeed = ulong.Parse(args[++i]);
+    else if (args[i] == "--searchbase" && i + 1 < args.Length) searchBaseSeed = ulong.Parse(args[++i]);
 }
 
 var world = M0Content.World();
 var scenarios = M0Content.Scenarios();
 var strategies = M0Strategies.All(world);
 var sim = new ServiceSimulator();
+
+// --- Forecast-direction diagnostic (dev tool) ---
+if (args.Contains("--fdir"))
+{
+    var staff = new Dictionary<int, Assignment> { {3,Assignment.Grill},{5,Assignment.Grill},{2,Assignment.Saute},{4,Assignment.Pastry},{6,Assignment.Cold},{7,Assignment.FrontOfHouse},{8,Assignment.FrontOfHouse} };
+    ServicePlan Menu(double m) => new("m", new[]{ new MenuItem(1,(long)(world.Recipe(1).SuggestedPriceCents*m)), new MenuItem(4,(long)(world.Recipe(4).SuggestedPriceCents*m)), new MenuItem(5,(long)(world.Recipe(5).SuggestedPriceCents*m)), new MenuItem(8,(long)(world.Recipe(8).SuggestedPriceCents*m)), new MenuItem(10,(long)(world.Recipe(10).SuggestedPriceCents*m)), new MenuItem(12,(long)(world.Recipe(12).SuggestedPriceCents*m)) }, staff, 44, 10000);
+    long MedL(ServicePlan p) { var cs = Enumerable.Range(0,120).SelectMany(i=> new[]{55_555_557UL,88_888_883UL}.Select(b=>sim.Run(world,M0Content.Scenario("lunch-rush"),p,b+(ulong)i).Contribution.Cents)).OrderBy(x=>x).ToList(); return cs[cs.Count/2]; }
+    foreach (var m in new[]{0.75,1.0,1.25,1.5,2.0}) {
+        var f = Forecaster.Compute(world, M0Content.Scenario("lunch-rush"), Menu(m));
+        Console.WriteLine($"m={m}: forecast={new Money(f.ExpectedContribution.Cents),10}  sim={new Money(MedL(Menu(m))),10}");
+    }
+    return 0;
+}
+
+// --- Attribution diagnostic (dev tool): recalibrate AllGrill seat/cook regimes ---
+if (args.Contains("--attr"))
+{
+    ServicePlan AllGrill(int seats, params int[] cooks) {
+        var a = new Dictionary<int, Assignment> { { 7, Assignment.FrontOfHouse } };
+        foreach (var c in cooks) a[c] = Assignment.Grill;
+        return new ServicePlan("ag", new[] { new MenuItem(4, 2100), new MenuItem(5, 2790) }, a, seats, 10000);
+    }
+    (int seats, int[] cooks, string label)[] cfgs = {
+        (12, new[]{3}, "s12 c1"), (13, new[]{3}, "s13 c1"), (14, new[]{3}, "s14 c1"), (15, new[]{3}, "s15 c1"),
+        (16, new[]{3}, "s16 c1"), (18, new[]{3}, "s18 c1"),
+        (16, new[]{3,5}, "s16 c2"), (14, new[]{3,5}, "s14 c2"),
+        (40, new[]{3}, "s40 c1"), (48, new[]{3}, "s48 c1") };
+    foreach (var (seats, cooks, label) in cfgs) {
+        var r = sim.Run(world, M0Content.Scenario("lunch-rush"), AllGrill(seats, cooks), 12345);
+        int gu = r.StationsOut.First(s => s.Id == StationId.Grill).UtilizationBp;
+        Console.WriteLine($"{label,-8} cause={r.PrimaryLossCause,-11} grillUtil={gu/100,3}% cov={r.CoversServed,3} lostSeat={r.LostToCapacity,3} lostWait={r.LostToWait,3} demand={r.DemandGenerated,3}");
+    }
+    return 0;
+}
+
+// --- Manipulation suite (dev tool): consideration must resist filler/anchor gaming (§15) ---
+if (args.Contains("--manip"))
+{
+    var fullK = new Dictionary<int, Assignment> {
+        { 1, Assignment.Grill }, { 3, Assignment.Grill }, { 6, Assignment.Grill }, { 5, Assignment.Saute },
+        { 2, Assignment.Saute }, { 4, Assignment.Pastry }, { 8, Assignment.FrontOfHouse }, { 7, Assignment.FrontOfHouse } };
+    ServicePlan MP(string name, params (int id, double m)[] items)
+        => new(name, items.Select(x => new MenuItem(x.id, (long)(world.Recipe(x.id).SuggestedPriceCents * x.m))).ToArray(), fullK, 45, 10000);
+    var manip = new (string tag, ServicePlan plan)[]
+    {
+        ("pure-premium",          MP("pp", (3,1.3),(6,1.3),(7,1.3),(11,1.3))),
+        ("premium+1 cheap filler",MP("p1", (3,1.3),(6,1.3),(7,1.3),(11,1.3),(9,1.0))),
+        ("premium+3 cheap filler",MP("p3", (3,1.3),(6,1.3),(7,1.3),(11,1.3),(9,1.0),(1,1.0),(2,1.0))),
+        ("pure-value",            MP("pv", (1,1.0),(4,1.0),(8,1.0),(9,1.0))),
+        ("value+1 premium anchor",MP("v1", (1,1.0),(4,1.0),(8,1.0),(9,1.0),(6,1.0))),
+        ("value+2 premium anchor",MP("v2", (1,1.0),(4,1.0),(8,1.0),(9,1.0),(6,1.0),(3,1.0))),
+        ("value+never-ordered",   MP("vn", (1,1.0),(4,1.0),(8,1.0),(9,1.0),(12,3.0))), // cheese@3x nobody orders
+        ("two-item value",        MP("t2", (4,1.0),(8,1.0))),
+        ("broad-all-12",          MP("b12",(1,1.0),(2,1.0),(3,1.0),(4,1.0),(5,1.0),(6,1.0),(7,1.0),(8,1.0),(9,1.0),(10,1.0),(11,1.0),(12,1.0))),
+    };
+    Console.WriteLine($"{"menu",-26} {"considV/So/E (lunch pool-agnostic: enthusiast market)",0}");
+    var scEnth = M0Content.Scenario("enthusiast-evening");
+    var scLunch = M0Content.Scenario("lunch-rush");
+    foreach (var (tag, plan) in manip)
+    {
+        var cE = DemandModel.Capture(world, scEnth, plan).ConsiderationBp;
+        Console.WriteLine($"{tag,-26} considV/So/E = {string.Join("/", cE)}");
+    }
+    return 0;
+}
+
+// --- Fast diagnostic probe (dev tool): consideration/composition + per-market median contribution ---
+if (args.Contains("--probe"))
+{
+    var full = new Dictionary<int, Assignment> {
+        { 1, Assignment.Grill }, { 3, Assignment.Grill }, { 6, Assignment.Grill }, { 5, Assignment.Saute },
+        { 2, Assignment.Saute }, { 4, Assignment.Pastry }, { 8, Assignment.FrontOfHouse }, { 7, Assignment.FrontOfHouse } };
+    int Px(int id, double m) => (int)(world.Recipe(id).SuggestedPriceCents * m);
+    var probePlans = new (string tag, ServicePlan plan)[]
+    {
+        ("named-focused-value", M0Strategies.FocusedValue(world)),
+        ("pure-value",      new ServicePlan("pure-value",      new[]{ new MenuItem(1,Px(1,1.0)), new MenuItem(4,Px(4,1.0)), new MenuItem(8,Px(8,1.0)), new MenuItem(9,Px(9,1.0)), new MenuItem(10,Px(10,1.0)) },
+                              new Dictionary<int,Assignment>{ {3,Assignment.Grill},{5,Assignment.Grill},{6,Assignment.Saute},{2,Assignment.Cold},{4,Assignment.Pastry},{8,Assignment.FrontOfHouse},{7,Assignment.FrontOfHouse} }, 60, 10000)),
+        ("pure-value-lean", new ServicePlan("pure-value-lean", new[]{ new MenuItem(4,Px(4,1.0)), new MenuItem(8,Px(8,1.0)), new MenuItem(9,Px(9,1.0)) },
+                              new Dictionary<int,Assignment>{ {3,Assignment.Grill},{5,Assignment.Grill},{6,Assignment.Saute},{8,Assignment.FrontOfHouse} }, 58, 10000)),
+        ("focused-premium", new ServicePlan("focused-premium", new[]{ new MenuItem(6,Px(6,1.4)), new MenuItem(3,Px(3,1.4)), new MenuItem(7,Px(7,1.4)), new MenuItem(11,Px(11,1.4)) }, full, 40, 10000)),
+        ("balanced-social", M0Strategies.BalancedCompetent(world)),
+        ("broad-menu",      M0Strategies.BroadMenu(world)),
+        ("mixed-generalist",new ServicePlan("mixed-generalist",new[]{ new MenuItem(6,8156), new MenuItem(4,2100), new MenuItem(3,4445), new MenuItem(11,3306) }, full, 48, 10000)),
+        ("value-chassis+anchor", M0Strategies.ValueChassisPremiumAnchor(world)),
+    };
+    ulong pbase = 20_240_101UL; int pn = 100;
+    long Med(IEnumerable<long> xs){ var l=xs.OrderBy(x=>x).ToList(); return l.Count==0?0:l[l.Count/2]; }
+    long MedP(ServicePlan p, MarketScenario sc) => Med(Enumerable.Range(0,pn).Select(i => sim.Run(world, sc, p, pbase+(ulong)i).Contribution.Cents));
+    foreach (var sc in scenarios)
+    {
+        Console.WriteLine($"\n=== {sc.Id}  mix[{string.Join("/", sc.SegmentMixBp)}] arrivals {sc.ExpectedArrivals} seatCapRef ===");
+        Console.WriteLine($"{"plan",-22} {"considV/So/E",-16} {"compV/So/E",-16} {"agg",5} {"contrib",11} {"cov",4} {"lWait",5} {"lSeat",5} {"tkt",4}");
+        foreach (var (tag, plan) in probePlans)
+        {
+            var cap = DemandModel.Capture(world, sc, plan);
+            var runs = Enumerable.Range(0,pn).Select(i => sim.Run(world, sc, plan, pbase+(ulong)i)).ToList();
+            long contrib = Med(runs.Select(r=>r.Contribution.Cents));
+            long cov = Med(runs.Select(r=>(long)r.CoversServed));
+            long lw = Med(runs.Select(r=>(long)r.LostToWait));
+            long ls = Med(runs.Select(r=>(long)r.LostToCapacity));
+            long tk = Med(runs.Select(r=>(long)r.AvgTicketTimeMin));
+            Console.WriteLine($"{tag,-22} {string.Join("/", cap.ConsiderationBp),-16} {string.Join("/", cap.CompositionBp),-16} {cap.AggregateConversionBp,5} {new Money(contrib),11} {cov,4} {lw,5} {ls,5} {tk,4}");
+        }
+    }
+    // generalist check: worst-market ratio to per-plan best across the three markets
+    Console.WriteLine("\n=== worst-market ratio (median contrib / best-of-probed in that market) ===");
+    var meds = probePlans.ToDictionary(x => x.tag, x => scenarios.Select(sc => MedP(x.plan, sc)).ToArray());
+    var bestPerMkt = Enumerable.Range(0,3).Select(m => probePlans.Max(x => meds[x.tag][m])).ToArray();
+    foreach (var (tag, _) in probePlans)
+    {
+        double worst = 1.0;
+        for (int m=0;m<3;m++) if (bestPerMkt[m] > 0) worst = Math.Min(worst, (double)meds[tag][m] / bestPerMkt[m]);
+        Console.WriteLine($"{tag,-22} worst-market ratio {worst,7:P1}   [lunch {new Money(meds[tag][0])}, social {new Money(meds[tag][1])}, enth {new Money(meds[tag][2])}]");
+    }
+    return 0;
+}
 
 Directory.CreateDirectory(Path.Combine(outDir, "balance"));
 Directory.CreateDirectory(Path.Combine(outDir, "determinism"));
@@ -153,7 +272,7 @@ ds.AppendLine("(a cross-market dominator), or are the per-market optima DISTINCT
 ds.AppendLine();
 int searchSeeds = 80; long nearFrontierMargin = 15000; // within $150 of the market's best = "near-optimal"
 long MedAt(ServicePlan p, MarketScenario sc)
-    => Percentile(Enumerable.Range(0, searchSeeds).Select(k => sim.Run(world, sc, p, 900_000UL + (ulong)k).Contribution.Cents).OrderBy(x => x).ToList(), 50);
+    => Percentile(Enumerable.Range(0, searchSeeds).Select(k => sim.Run(world, sc, p, searchBaseSeed + (ulong)k).Contribution.Cents).OrderBy(x => x).ToList(), 50);
 
 // Candidate pool = broad random search + a principled archetype sweep that spans the regimes (fair-value
 // high-capacity ... premium lean), so the frontier is genuinely strong and the non-dominance claim is
@@ -227,7 +346,9 @@ for (int m = 0; m < 3; m++) { long d = gmed[m] - frontier[m]; if (d < bestWorstD
 int worstRegretPct = frontier[worstMkt] > 0 ? (int)(100 - 100L * gmed[worstMkt] / frontier[worstMkt]) : 0;
 bool dominatorExists = worstRegretPct <= 10;   // within 10% of the frontier in ALL three markets
 int dominators = dominatorExists ? 1 : 0; long materialMargin = nearFrontierMargin;
-ds.AppendLine($"Searched **{pool.Count}** configurations (4x800 random + archetype sweep + review champion) x {searchSeeds} seeds each, held-out base 900000, then multi-start hill-climbed each market frontier and the best generalist (per-dish price/seat/staff moves).");
+ds.AppendLine($"Searched **{pool.Count}** configurations (4x800 random + archetype sweep + review champion) x {searchSeeds} seeds each (fixed; not affected by --seeds), held-out base **{searchBaseSeed}**, then multi-start hill-climbed each market frontier and the best generalist (per-dish price/seat/staff moves).");
+ds.AppendLine();
+ds.AppendLine($"> NOTE: the best-generalist worst-market regret is seed-base-dependent and straddles the 10% threshold (measured ~6-17% across held-out bases; median ~9%). Read the DISTRIBUTION across bases, not this single run's binary verdict. See reports/m0/M0-DEMAND-REWRITE-REPORT.md §C.");
 ds.AppendLine();
 ds.AppendLine("## Per-market frontier (best contribution found) — the plans are DISTINCT");
 ds.AppendLine();

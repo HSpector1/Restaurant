@@ -15,18 +15,23 @@ public static class Forecaster
         var starters = recipes.Where(r => r.Course == Course.Starter).ToList();
         var desserts = recipes.Where(r => r.Course == Course.Dessert).ToList();
 
-        int conversionBp = DemandModel.ConversionBp(world, sc, plan);
-        int attempts = DemandModel.ExpectedAttemptedParties(world, sc, plan);
+        // Menu-responsive demand: the SAME authoritative Capture the simulator uses, so the forecast's volume
+        // AND its attracted composition match the service (no second economic model). Course probabilities and
+        // the order model below weight by the CAPTURED composition (who is attracted), not the raw market pool.
+        var captured = DemandModel.Capture(world, sc, plan);
+        int conversionBp = captured.AggregateConversionBp;
+        int[] compBp = captured.CompositionBp;
+        int attempts = (int)FixedMath.MulDivRound(sc.ExpectedArrivals, conversionBp, FixedMath.Bp);
         int meanSizeX10 = sc.PartySizeMeanX10;
         long attemptedCovers = (long)attempts * meanSizeX10 / 10;
 
-        // expected dishes per cover from segment-mix-weighted course probabilities
+        // expected dishes per cover from CAPTURED-composition-weighted course probabilities
         long starterProb = 0, dessertProb = 0;
-        for (int s = 0; s < sc.SegmentMixBp.Length; s++)
+        for (int s = 0; s < compBp.Length; s++)
         {
             var seg = world.Segment((SegmentId)s);
-            starterProb += (long)sc.SegmentMixBp[s] * seg.StarterProbBp;
-            dessertProb += (long)sc.SegmentMixBp[s] * seg.DessertProbBp;
+            starterProb += (long)compBp[s] * seg.StarterProbBp;
+            dessertProb += (long)compBp[s] * seg.DessertProbBp;
         }
         starterProb /= FixedMath.Bp; dessertProb /= FixedMath.Bp; // now in bp
         int dishesPerCoverBp = FixedMath.Bp + (starters.Count > 0 ? (int)starterProb : 0) + (desserts.Count > 0 ? (int)dessertProb : 0);
@@ -105,7 +110,7 @@ public static class Forecaster
             return (p, bestU);
         }
         long checkAcc = 0, ingAcc = 0, yieldAcc = 0;
-        for (int s = 0; s < sc.SegmentMixBp.Length; s++)
+        for (int s = 0; s < compBp.Length; s++)
         {
             var seg = world.Segment((SegmentId)s);
             var (mainP, mainU) = CourseModel(mains, seg, seg.BudgetPerCoverCents);
@@ -117,11 +122,11 @@ public static class Forecaster
             // best main becomes unaffordable/over-WTP (then they walk without ordering).
             int orderProb = (int)FixedMath.Clamp(FixedMath.MulDivRound(FixedMath.Bp, mainU - Tuning.MinOrderUtility / 2, Tuning.MinOrderUtility),
                 Tuning.ForecastOrderYieldFloorBp, FixedMath.Bp);
-            checkAcc += (long)sc.SegmentMixBp[s] * orderProb / FixedMath.Bp * check;
-            ingAcc += (long)sc.SegmentMixBp[s] * orderProb / FixedMath.Bp
+            checkAcc += (long)compBp[s] * orderProb / FixedMath.Bp * check;
+            ingAcc += (long)compBp[s] * orderProb / FixedMath.Bp
                 * (AvgIng(mains) + (starters.Count > 0 ? AvgIng(starters) * (int)starterProb / FixedMath.Bp : 0)
                     + (desserts.Count > 0 ? AvgIng(desserts) * (int)dessertProb / FixedMath.Bp : 0));
-            yieldAcc += (long)sc.SegmentMixBp[s] * orderProb;
+            yieldAcc += (long)compBp[s] * orderProb;
         }
         int orderYieldBp = (int)FixedMath.Clamp(yieldAcc / FixedMath.Bp, Tuning.ForecastOrderYieldFloorBp, FixedMath.Bp);
         // check/ing already fold order yield in (per SEATED cover); divide out to express per ORDERING cover

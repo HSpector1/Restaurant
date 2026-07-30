@@ -18,10 +18,12 @@ public static class M0Content
 
     public static IReadOnlyList<SegmentDef> Segments() => new[]
     {
-        //                          budget  seatPat foodPat qExp  priceSens atmos startBp destBp failSens novelty  WFood WWait WSvc WVal
-        new SegmentDef(SegmentId.ValueLunch,    "Value Lunch",    2200, 12, 24, 520, 10000, 300, 1500, 1000, 500, 300,  25, 35, 15, 25),
-        new SegmentDef(SegmentId.SocialDinner,  "Social Dinner",  5500, 20, 34, 640, 5500, 700, 5500, 5000, 700, 550,  28, 18, 30, 24),
-        new SegmentDef(SegmentId.FoodEnthusiast,"Food Enthusiast",8500, 25, 42, 820, 3000, 600, 6500, 5500, 850, 750,  45, 12, 18, 25),
+        //                          budget  seatPat foodPat qExp  priceSens atmos startBp destBp failSens novelty  WFood WWait WSvc WVal  breadthAff
+        // BreadthAffinityBp: only the SOCIAL occasion values a varied offer; both poles want a FOCUSED offer
+        // (value = a clear quick-cheap choice; enthusiast = depth/excellence in a specialty, not a broad bistro).
+        new SegmentDef(SegmentId.ValueLunch,    "Value Lunch",    2200, 12, 24, 520, 10000, 300, 1500, 1000, 500, 300,  25, 35, 15, 25,  2000),
+        new SegmentDef(SegmentId.SocialDinner,  "Social Dinner",  5500, 20, 34, 640, 5500, 700, 5500, 5000, 700, 550,  28, 18, 30, 24,  8500),
+        new SegmentDef(SegmentId.FoodEnthusiast,"Food Enthusiast",8500, 25, 42, 820, 3000, 600, 6500, 5500, 850, 750,  45, 12, 18, 25,  1500),
     };
 
     public static IReadOnlyList<RecipeDef> Recipes() => new[]
@@ -58,9 +60,11 @@ public static class M0Content
 
     public static IReadOnlyList<MarketScenario> Scenarios() => new[]
     {
-        new MarketScenario("lunch-rush", "Neighborhood Lunch Rush", 120, 120, 4000,
-            new[]{6500, 2500, 1000}, 18,
-            "Value-heavy, high-volume, price-sensitive, small parties, early peak. Rewards fast throughput and lean value menus."),
+        new MarketScenario("lunch-rush", "Neighborhood Lunch Rush", 120, 150, 4000,
+            new[]{8200, 1200, 600}, 18,
+            "Value-heavy, high-volume, price-sensitive, small parties, early peak. Rewards fast throughput and lean value menus. " +
+            "Pool is strongly value-dominated to match its stated identity: under menu-responsive demand a market's winner is set by " +
+            "its customer pool, so a genuine value-lunch occasion must be mostly value diners (few premium diners to skim)."),
         new MarketScenario("social-dinner", "Weekend Social Dinner", 180, 95, 5500,
             new[]{1500, 6000, 2500}, 24,
             "Mid-budget social diners in groups, multi-course, moderate patience. Rewards a balanced, coherent menu and solid service."),

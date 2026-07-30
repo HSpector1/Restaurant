@@ -32,11 +32,14 @@ public static class M0Strategies
         },
         58, 10000);
 
-    // Small fast value menu, lean cheap staff, high throughput, low prices.
+    // Fast, affordable, high-throughput value menu with a full kitchen and lots of seats: wins the value-heavy
+    // lunch rush on volume. Cheap fast mains (burger, chicken, fish) kept at/below suggested price so the menu
+    // reads clearly as an affordable destination (menu-responsive demand attracts the value majority).
     public static ServicePlan FocusedValue(M0World w) => Plan("Focused Value",
-        new[] { Item(w, 1, 9500), Item(w, 4, 9500), Item(w, 8, 9500), Item(w, 9, 9500) },
-        new[] { (3, Assignment.Grill), (5, Assignment.Saute), (6, Assignment.Cold), (8, Assignment.FrontOfHouse) },
-        seats: 40);
+        new[] { Item(w, 4, 10000), Item(w, 8, 9000), Item(w, 9, 10000), Item(w, 10, 10000) },
+        new[] { (3, Assignment.Grill), (1, Assignment.Grill), (5, Assignment.Saute), (2, Assignment.Saute),
+                (6, Assignment.Cold), (4, Assignment.Pastry), (8, Assignment.FrontOfHouse), (7, Assignment.FrontOfHouse) },
+        seats: 52);
 
     // Small premium menu, high-skill crew, higher prices, balanced station load, patient service.
     // Sauté carries two dishes (scallops + risotto) so it is double-staffed on purpose.

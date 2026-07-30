@@ -11,23 +11,29 @@ namespace RestaurantSim.Scenario.Tests;
 /// </summary>
 public class AttributionTests
 {
+    // A high-converting all-grill value menu (burger + roast chicken, both on the grill) so the room fills and
+    // seating/kitchen — not weak demand — is the binding constraint. Recalibrated for the menu-responsive demand
+    // rewrite (the old {burger,chicken,ribeye} menu now converts too low to fill the room; ribeye repels value).
     private static ServicePlan AllGrill(int seats, params int[] grillCooks)
     {
         var a = new Dictionary<int, Assignment> { { 7, Assignment.FrontOfHouse } };
         foreach (var c in grillCooks) a[c] = Assignment.Grill;
-        return new ServicePlan("all-grill", new[] { new MenuItem(4, 1500), new MenuItem(5, 2200), new MenuItem(6, 4200) }, a, seats, 10000);
+        return new ServicePlan("all-grill", new[] { new MenuItem(4, 2100), new MenuItem(5, 2790) }, a, seats, 10000);
     }
 
     private static ServiceResult Run(ServicePlan p, string scenario = "lunch-rush", ulong seed = 12345)
         => new ServiceSimulator().Run(M0Content.World(), M0Content.Scenario(scenario), p, seed);
 
     [Fact]
-    public void No_arbitrary_flip_when_a_station_crosses_88pct_but_the_door_loss_is_unchanged()
+    public void Utilization_level_does_not_flip_attribution_while_the_door_loss_dominates()
     {
-        // seats 19 (grill ~85%) and seats 20 (grill ~90%) both have door-loss >> wait-loss.
-        // The old code flipped to "kitchen" at 20 purely on the util crossing; it must not.
-        Assert.Equal("seating", Run(AllGrill(19, 3)).PrimaryLossCause);
-        Assert.Equal("seating", Run(AllGrill(20, 3)).PrimaryLossCause);
+        // seats 14 and 16 (one grill cook, grill ~77-79%) both have door-loss >> wait-loss. The old H1 bug
+        // flipped "seating" -> "kitchen" the instant a station crossed a utilization threshold; attribution
+        // must instead track the true binding constraint (the door), so both stay "seating".
+        Assert.Equal("seating", Run(AllGrill(14, 3)).PrimaryLossCause);
+        Assert.Equal("seating", Run(AllGrill(16, 3)).PrimaryLossCause);
+        // and adding a second grill cook (util ~79% -> ~50%) at the same seats does not change the cause either.
+        Assert.Equal("seating", Run(AllGrill(16, 3, 5)).PrimaryLossCause);
     }
 
     [Fact]
@@ -42,7 +48,7 @@ public class AttributionTests
     [Fact]
     public void Kitchen_saturated_service_attributes_to_kitchen_not_seating()
     {
-        // one grill cook, many seats: grill is pinned ~91% and covers-served is flat; adding seats
+        // one grill cook, many seats: grill is pinned ~89% and covers-served is flat; adding seats
         // would not help, so the kitchen is the binding constraint.
         var r = Run(AllGrill(40, 3));
         Assert.True(r.StationsOut.First(s => s.Id == StationId.Grill).UtilizationBp >= 8800);

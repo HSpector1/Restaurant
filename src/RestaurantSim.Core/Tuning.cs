@@ -52,6 +52,14 @@ public static class Tuning
     /// <summary>Below this appeal-utility a course is not ordered (shared by the sim's PickBest and the forecast).</summary>
     public const int MinOrderUtility = 110;
 
+    /// <summary>
+    /// Attraction floor for the causal report: below this fraction of the market pool actually attempting a
+    /// visit, demand is judged ABNORMALLY weak (the menu/pricing is repelling visits). Under menu-responsive
+    /// demand a well-fit menu attracts ~40-90% of its pool, so the floor is set low; only a genuinely repellent
+    /// offer trips it. (Recalibrated for the demand rewrite; the old 70% assumed near-full conversion.)
+    /// </summary>
+    public const int WeakDemandCaptureFloorBp = 3500;
+
     // --- Single-service price elasticity (PriceModel) ---
     // Willingness-to-pay = suggested price x tolerance. Tolerance grows with a segment's premium-room
     // (10000 - price sensitivity) and with dish quality above a reference. Resistance above WTP is a
@@ -65,6 +73,24 @@ public static class Tuning
     // dominance does not pin this constant; the elasticity target does.
     public const int PriceResistScaleBp = 450;        // lower -> steeper resistance above WTP
     public const int PriceResistanceFloorBp = 300;    // demand never quite reaches zero (smooth asymptote)
+
+    // --- Menu-responsive demand consideration (DemandModel.Capture; Candidate 1: relevant-option depth) ---
+    // Per-segment consideration = ConsiderGain x depthTerm x occasion, where depthTerm saturates the bp-sum of
+    // suitable mains (so one anchor gives partial, several give near-full "destination" pull), and occasion
+    // blends positioning FOCUS (poles) with experience VARIETY (variety-seeking occasions) by the segment's
+    // BreadthAffinityBp. All name-agnostic; sets arrival volume AND composition. See M0-DEMAND-REWRITE-CONTRACT.
+    public const int ConsiderDepthK = 12000;             // suitable-mains bp-sum at which the depth term = 50% (at reference quality expectation)
+    public const int ConsiderDepthQRef = 640;            // reference quality expectation; segments above it need more depth to be won
+    public const int ConsiderGainBp = 26000;             // fill gain on depth-gated occasion fit (composition is ratio-preserving; this only sets volume)
+    public const int ConsiderationFloorBp = 100;         // a sliver always considers (smooth; no zero-arrival degeneracy)
+    public const int ConsiderSuitableThresholdBp = 1500; // appeal x acceptance above which a dish is a "suitable option"
+    public const int ConsiderTierMidCents = 2500;        // price-tier bands (value / mid / premium) for variety breadth
+    public const int ConsiderTierPremiumCents = 4500;
+    public const int ConsiderVarietyK = 5200;            // varScore at which the variety term = 50%
+    public const int ConsiderVarietyCourseW = 2000;      // varScore per suitable course covered (0..3)
+    public const int ConsiderVarietyTierW = 1500;        // varScore per distinct suitable price tier (0..3)
+    public const int ConsiderVarietyCountW = 500;        // varScore per suitable option...
+    public const int ConsiderVarietyCountCap = 6;        // ...capped so filler cannot inflate variety without bound
 
     // --- Per-cover affordability (PriceModel.AffordBp) ---
     // A cover spends against its per-cover budget: a dish priced above the budget it has left is decreasingly
