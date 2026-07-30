@@ -35,6 +35,19 @@ public static class TextReport
         sb.AppendLine($"  Expected covers:       {f.ExpectedCovers} (completed, after peaking & walkouts)");
         sb.AppendLine($"  Expected revenue:      {f.ExpectedRevenue}");
         sb.AppendLine($"  Expected contribution: {f.ExpectedContribution}   low-confidence range [{f.ContributionLow} .. {f.ContributionHigh}]  ({Pct(f.ConfidenceBp)} confidence)");
+        if (f.SegmentAttraction.Count > 0)
+        {
+            sb.AppendLine("  Who this plan attracts (pre-service):");
+            sb.AppendLine($"    {"segment",-16} {"pool",5} {"appeal",7} {"mix",6} {"attracted",10}");
+            int poolT = 0, partyT = 0;
+            foreach (var a in f.SegmentAttraction)
+            {
+                sb.AppendLine($"    {a.Name,-16} {a.PoolParties,5} {Pct(a.ConsiderationBp),7} {Pct(a.CompositionBp),6} {a.Parties,10}");
+                poolT += a.PoolParties; partyT += a.Parties;
+            }
+            sb.AppendLine($"    {"total",-16} {poolT,5} {"",7} {"",6} {partyT,10}");
+            foreach (var n in f.AttractionNotes) sb.AppendLine($"    - {n}");
+        }
         sb.AppendLine("  Key assumptions:");
         foreach (var a in f.KeyAssumptions) sb.AppendLine($"    - {a}");
         return sb.ToString();
@@ -71,7 +84,12 @@ public static class TextReport
         foreach (var d in r.Dishes)
             sb.AppendLine($"  {d.Name,-18} {d.Ordered,4} {d.Delivered,4} {d.Failed,4} {d.AvgQuality,5} {d.Revenue,9} {d.Contribution,9}");
         sb.AppendLine();
-        sb.AppendLine("BY SEGMENT (satisfaction 0-1000; F=food W=wait S=service V=value):");
+        sb.AppendLine("ATTRACTION (demand model: pool = market offered, appeal = considered you, mix = share of who arrived):");
+        sb.AppendLine($"  {"segment",-16} {"pool",5} {"appeal",7} {"mix",6} {"arrived",8}");
+        foreach (var a in r.Attraction)
+            sb.AppendLine($"  {a.Name,-16} {a.PoolParties,5} {Pct(a.ConsiderationBp),7} {Pct(a.CompositionBp),6} {a.Parties,8}");
+        sb.AppendLine();
+        sb.AppendLine("BY SEGMENT (of those served/lost; satisfaction 0-1000; F=food W=wait S=service V=value):");
         foreach (var s in r.Segments)
             sb.AppendLine($"  {s.Name,-16} parties {s.Parties,3} covers {s.Covers,3}  sat {s.AvgSatisfaction,4}  (F{s.AvgFood} W{s.AvgWait} S{s.AvgService} V{s.AvgValue})");
         sb.AppendLine();

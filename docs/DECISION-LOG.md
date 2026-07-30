@@ -5,6 +5,33 @@ consequences, owner, and conditions to revisit. Newest first.
 
 ---
 
+### 2026-07-31 · D-031 · M0 human-gate readiness: attraction legibility + course-scaled seat duration
+- **Status:** provisional · **Owner:** Builder → owners · Branch `fix/m0-human-gate-readiness` off PR #7 head
+  `e5baa54`; focused PR targets the PR #7 branch. Addresses the PR #7 adjudication's H2 (legibility) + M1 (economics).
+- **H-LEG-1 (attraction legibility):** per-segment `SegmentAttraction` (pool/consideration/composition/parties) is
+  now on `ForecastSnapshot` and `ServiceResult` and rendered pre-service ("Who this plan attracts" table + a
+  plain-language note, largest-remainder reconciled) and post-service (ATTRACTION funnel). New causal categories
+  **weak-attraction / wrong-mix / purchase-conversion** (renamed from weak-demand/menu-fit) with disjoint-PState
+  attribution; wrong-mix is a composition opportunity cost (never double-counted) with a business-consequence line.
+- **MED-ECON-1 (course-scaled seat duration):** flat `EatMin=12` replaced by shared `Tuning.SeatEatMin(coursesX10)`
+  = clamp(6 + 6·courses, 12, 30) → 1/2/3-course = 12/18/24; sim scales by `DistinctCourseCount`, forecast scales
+  `seatCoverCap` by the captured-mix expected courses. Empirically a premium 3-course meal now turns ~1.85× fewer
+  tables/seat-hour than a value 1-course meal; per-seat-minute leverage falls ~4× → ~2.5-3×. Only eat time changes
+  (ticket/kitchen path untouched).
+- **Consequence / gate:** `Verdict: Pass-with-notes / Action: Continue` (request focused independent re-review).
+  146 tests green (added 7 ReadinessTests). No over-correction: premium still wins enthusiast, value wins lunch,
+  KNOWN_RESIDUAL holds. Favorable side effect: best-generalist regret rose 6%→17% on base 271828182 (reducing
+  premium seat-leverage shrank the generalist's edge — as the adjudication predicted; not gate-chasing). Goldens
+  re-baselined (D-032). Report: `reports/m0/M0-HUMAN-GATE-READINESS-REPORT.md`. Do not merge / no human tests / no M1.
+
+### 2026-07-31 · D-032 · Goldens re-baselined for course-scaled seat duration
+- **Status:** locked · **Owner:** Builder · Course-scaled dining duration changes seat occupancy → turns/covers/
+  revenue → checksum. New: Focused Value/lunch `0x53FE6CB73895DFD0`, Premium Craft/enthusiast `0x2DA79E2ACC88CA2F`,
+  Balanced Competent/social `0x05E65C6E8AD6AF07`. Prior (D-030): `0xFB04479B19656E6B` / `0x198E44A139793975` /
+  `0x6CBD8F76B46A51E1`. Attraction legibility (H-LEG-1) does NOT affect the checksum (attraction fields and cause
+  strings are not hashed); the weak-demand→weak-attraction / menu-fit→purchase-conversion renames are cause
+  strings only.
+
 ### 2026-07-30 · D-029 · Menu-responsive demand rewrite: distinct regimes achieved; universal-generalist gate borderline (economic root cause)
 - **Status:** provisional · **Owner:** Builder → owners · **Follows** the PR #5 adjudication (D-028's Fail/Rewrite,
   refined: the fix is a headless demand-model rewrite, not M1). Branch `rewrite/m0-menu-responsive-demand`.

@@ -21,6 +21,28 @@ var scenarios = M0Content.Scenarios();
 var strategies = M0Strategies.All(world);
 var sim = new ServiceSimulator();
 
+// --- Text-report diagnostic (dev tool): eyeball attraction table + causal categories ---
+if (args.Contains("--report"))
+{
+    int Pr(int id, double m) => (int)(world.Recipe(id).SuggestedPriceCents * m);
+    var full2 = new Dictionary<int, Assignment> { {1,Assignment.Grill},{3,Assignment.Grill},{6,Assignment.Grill},{5,Assignment.Saute},{2,Assignment.Saute},{4,Assignment.Pastry},{8,Assignment.FrontOfHouse},{7,Assignment.FrontOfHouse} };
+    var cases = new (string sc, string tag, ServicePlan plan)[]
+    {
+        ("lunch-rush", "value-in-lunch", new ServicePlan("value", new[]{ new MenuItem(4,Pr(4,1.0)), new MenuItem(8,Pr(8,0.9)), new MenuItem(10,Pr(10,1.0)) }, full2, 52, 10000)),
+        ("enthusiast-evening", "value-chassis-in-enthusiast (wrong-mix?)", new ServicePlan("chassis", new[]{ new MenuItem(4,Pr(4,1.0)), new MenuItem(8,Pr(8,1.0)), new MenuItem(10,Pr(10,1.0)) }, full2, 55, 10000)),
+        ("enthusiast-evening", "premium-in-enthusiast", new ServicePlan("premium", new[]{ new MenuItem(5,Pr(5,1.4)), new MenuItem(6,Pr(6,1.4)), new MenuItem(7,Pr(7,1.4)), new MenuItem(11,Pr(11,1.4)) }, full2, 42, 10000)),
+    };
+    foreach (var (scId, tag, plan) in cases)
+    {
+        var scen = M0Content.Scenario(scId);
+        Console.WriteLine($"\n############## {tag}  [{scId}] ##############");
+        Console.WriteLine(TextReport.Forecast(Forecaster.Compute(world, scen, plan)));
+        var res = sim.Run(world, scen, plan, 700_042);
+        Console.WriteLine(TextReport.Autopsy(world, res, Forecaster.Compute(world, scen, plan)));
+    }
+    return 0;
+}
+
 // --- Forecast-direction diagnostic (dev tool) ---
 if (args.Contains("--fdir"))
 {

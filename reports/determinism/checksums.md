@@ -5,14 +5,14 @@ A management sim that promises "same seed reproduces the same result" must pass 
 
 | Scenario | Strategy | Seed | Checksum run 1 | Checksum run 2 | Match |
 |---|---|--:|---|---|:--:|
-| lunch-rush | Focused Value | 700042 | `FB04479B19656E6B` | `FB04479B19656E6B` | ✅ |
-| lunch-rush | Premium Craft | 700042 | `D9E4FBCDEA18CF0C` | `D9E4FBCDEA18CF0C` | ✅ |
-| lunch-rush | Broad Menu | 700042 | `FC60BB2C22459925` | `FC60BB2C22459925` | ✅ |
-| social-dinner | Focused Value | 700042 | `B0640E33CF407C80` | `B0640E33CF407C80` | ✅ |
-| social-dinner | Premium Craft | 700042 | `4C9791E2062C6F87` | `4C9791E2062C6F87` | ✅ |
-| social-dinner | Broad Menu | 700042 | `6D3925BD6A900E64` | `6D3925BD6A900E64` | ✅ |
-| enthusiast-evening | Focused Value | 700042 | `9F262D37FD321B3B` | `9F262D37FD321B3B` | ✅ |
-| enthusiast-evening | Premium Craft | 700042 | `198E44A139793975` | `198E44A139793975` | ✅ |
-| enthusiast-evening | Broad Menu | 700042 | `A84C71C59BDA08BD` | `A84C71C59BDA08BD` | ✅ |
+| lunch-rush | Focused Value | 700042 | `53FE6CB73895DFD0` | `53FE6CB73895DFD0` | ✅ |
+| lunch-rush | Premium Craft | 700042 | `1ED20899EFF0DDD8` | `1ED20899EFF0DDD8` | ✅ |
+| lunch-rush | Broad Menu | 700042 | `436FF41289FE7205` | `436FF41289FE7205` | ✅ |
+| social-dinner | Focused Value | 700042 | `03D07167B29AD3DB` | `03D07167B29AD3DB` | ✅ |
+| social-dinner | Premium Craft | 700042 | `88DE7DE1B16EC8E5` | `88DE7DE1B16EC8E5` | ✅ |
+| social-dinner | Broad Menu | 700042 | `1596320D44E545CE` | `1596320D44E545CE` | ✅ |
+| enthusiast-evening | Focused Value | 700042 | `74E86E0E4B14A59B` | `74E86E0E4B14A59B` | ✅ |
+| enthusiast-evening | Premium Craft | 700042 | `2DA79E2ACC88CA2F` | `2DA79E2ACC88CA2F` | ✅ |
+| enthusiast-evening | Broad Menu | 700042 | `99FFF626AF60EE22` | `99FFF626AF60EE22` | ✅ |
 
 **All checksums matched: determinism holds for the sampled matrix.**

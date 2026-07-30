@@ -13,8 +13,27 @@ public static class Tuning
     /// </summary>
     public const int SlotsPerCook = 4;
 
-    /// <summary>Approximate minutes a party occupies its seats, used only by the forecaster's turn estimate.</summary>
-    public const int ForecastAvgDwellMin = 34;
+    // --- Dining duration (MED-ECON-1): seat occupancy scales with COURSE COUNT, shared by sim and forecast ---
+    // A one-course lunch turns the table faster than a three-course dinner, so a premium multi-course meal
+    // consumes more seat capacity (it no longer gets its high check for near-free seat time). Model A: a fixed
+    // seat-settle/pay overhead plus a flat increment per DISTINCT course present. 1-course = 12 (== the legacy
+    // flat EatMin, so all-one-course services are byte-identical), 2-course = 18, 3-course = 24. Integer only.
+    public const int EatBaseMin = 6;        // course-independent seat overhead (settle + pay)
+    public const int EatPerCourseMin = 6;   // added per distinct course present
+    public const int EatMinFloor = 12;      // an ordering party never eats less than the legacy 12
+    public const int EatMaxCeil = 30;       // upper guard (3-course = 24 sits below)
+    // Forecast-side non-eating dwell (browse + order + cook + deliver slack); the total forecast dwell is this
+    // plus the course-scaled eat window, so a higher-course captured mix turns fewer tables. Chosen so a typical
+    // (~1.4-course) mix reproduces the prior flat ~34-minute dwell, preserving forecast calibration.
+    public const int ForecastNonEatDwellMin = 20;
+
+    /// <summary>
+    /// Minutes a party spends eating as a function of its course count (coursesX10 = courses x 10, so a
+    /// deterministic integer covers the sim's whole-course parties AND the forecast's fractional expected
+    /// courses). Shared by ServiceSimulator and Forecaster so seat dwell can never drift between them.
+    /// </summary>
+    public static int SeatEatMin(int coursesX10)
+        => FixedMath.Clamp(EatBaseMin + (int)FixedMath.MulDivRound(EatPerCourseMin, coursesX10, 10), EatMinFloor, EatMaxCeil);
 
     /// <summary>
     /// Menu-complexity load (basis points added to ticket work and mistake chance) as a function of

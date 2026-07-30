@@ -16,7 +16,6 @@ public sealed class ServiceSimulator
 {
     // Tuning constants (named; never inline magic numbers with meaning).
     private const int BrowseMin = 4;
-    private const int EatMin = 12;
     private const int DeliveryBaseMin = 1;
     private const int FohPartiesPerStaff = 8;
     private const int HoldingDecayPerMin = 18;   // milli quality lost per minute held beyond tolerance
@@ -198,7 +197,9 @@ public sealed class ServiceSimulator
                             int deliveryDelay = DeliveryBaseMin + (fohRatioBp >= FixedMath.Bp ? 0 : FixedMath.Clamp((FixedMath.Bp - fohRatioBp) / 2000, 0, 6));
                             if (t >= p.ReadyMin + deliveryDelay)
                             {
-                                p.DeliverMin = t; p.EatUntil = t + EatMin; p.State = PState.Eating;
+                                // Course-scaled dining: a multi-course meal occupies the seat longer than a
+                                // single-course one (MED-ECON-1). Deterministic from the party's own dishes.
+                                p.DeliverMin = t; p.EatUntil = t + Tuning.SeatEatMin(DistinctCourseCount(p) * 10); p.State = PState.Eating;
                                 ApplyHoldingLoss(p);
                                 ticketTimeSum += (p.DeliverMin - p.OrderMin); ticketTimeCount++;
                             }
@@ -268,7 +269,7 @@ public sealed class ServiceSimulator
         return Finalize(world, scenario, plan, seed, allParties, stations, working, fohCrew,
             revenue, ingredientCost, complexityPenaltyBp, serviceFailures,
             ticketTimeCount == 0 ? 0 : (int)(ticketTimeSum / ticketTimeCount),
-            demandGenerated, menu, log);
+            demandGenerated, captured, menu, log);
     }
 
     // ---- helpers ----
@@ -419,6 +420,20 @@ public sealed class ServiceSimulator
         d.Done = true; // DoneMin is stamped by the station loop with the current minute
     }
 
+    /// <summary>Distinct courses present in a party's order (0..3), deterministic and size-independent — a
+    /// 4-top all ordering mains is a one-course meal, a solo diner with starter+main+dessert is three.</summary>
+    private static int DistinctCourseCount(Party p)
+    {
+        bool s = false, m = false, d = false;
+        foreach (var dish in p.Dishes)
+        {
+            if (dish.Recipe.Course == Course.Starter) s = true;
+            else if (dish.Recipe.Course == Course.Main) m = true;
+            else if (dish.Recipe.Course == Course.Dessert) d = true;
+        }
+        return (s ? 1 : 0) + (m ? 1 : 0) + (d ? 1 : 0);
+    }
+
     private static void ApplyHoldingLoss(Party p)
     {
         // A dish that finished well before the whole party's meal was delivered has been "held":
@@ -448,7 +463,7 @@ public sealed class ServiceSimulator
     private ServiceResult Finalize(M0World world, MarketScenario sc, ServicePlan plan, ulong seed,
         List<Party> parties, St[] stations, List<EmployeeDef> working, List<EmployeeDef> fohCrew,
         Money revenue, Money ingredientCost, int complexityPenaltyBp, int serviceFailures,
-        int avgTicketTime, int demandGenerated, Dictionary<int, long> menu, List<string> log)
+        int avgTicketTime, int demandGenerated, CapturedDemand captured, Dictionary<int, long> menu, List<string> log)
     {
         // satisfaction per party
         foreach (var p in parties) ComputeSatisfaction(world, p);
@@ -519,6 +534,21 @@ public sealed class ServiceSimulator
             empUtil.Add(new EmployeeUtil(empId, e.Name, asg, util));
         }
 
+        // per-segment attraction (H-LEG-1): realized pool / consideration / arrival mix, so the demand model is
+        // visible after service and can be compared with the forecast's expected mix.
+        int nSeg = sc.SegmentMixBp.Length;
+        var arrivedBySeg = new int[nSeg];
+        foreach (var p in parties) arrivedBySeg[(int)p.Seg]++;
+        int totalArrived = 0; foreach (var v in arrivedBySeg) totalArrived += v;
+        var attraction = new List<SegmentAttraction>(nSeg);
+        for (int s = 0; s < nSeg; s++)
+        {
+            var seg = world.Segment((SegmentId)s);
+            int pool = (int)FixedMath.MulDivRound(sc.ExpectedArrivals, sc.SegmentMixBp[s], FixedMath.Bp);
+            int comp = totalArrived > 0 ? (int)FixedMath.MulDivRound(FixedMath.Bp, arrivedBySeg[s], totalArrived) : 0;
+            attraction.Add(new SegmentAttraction((SegmentId)s, seg.Name, pool, captured.ConsiderationBp[s], comp, arrivedBySeg[s]));
+        }
+
         // causal summary — attribute the PRIMARY loss by MEASURED lost contribution per channel, using
         // this service's own marginal contribution-per-cover as the estimate. Utilization is reported as
         // a SECONDARY operational warning only; a busy station is a condition, not proof of the largest loss.
@@ -540,8 +570,28 @@ public sealed class ServiceSimulator
         long kitchenLoss = lostWaitCovers * cpcFloored + compLossCents;
         long menuLoss = lostMenuCovers * cpcFloored;
         long weakLoss = weakDemandCovers * cpcFloored;
+        // Wrong-mix OPPORTUNITY cost (H-LEG-1): the market offered a higher-spend segment that the plan
+        // under-attracted (its arrival share below its pool share) while the operation otherwise ran fine. This
+        // is a composition mismatch, not a party bucket, so it never double-counts the disjoint loss channels.
+        long wrongMixLoss = 0; string wrongMixSeg = "";
+        {
+            long avgBudget = 0;
+            for (int s = 0; s < nSeg; s++) avgBudget += (long)sc.SegmentMixBp[s] * world.Segment((SegmentId)s).BudgetPerCoverCents;
+            avgBudget /= FixedMath.Bp;
+            int h = -1; long hb = 0;
+            for (int s = 0; s < nSeg; s++) { long b = world.Segment((SegmentId)s).BudgetPerCoverCents; if (sc.SegmentMixBp[s] > 0 && b > hb) { hb = b; h = s; } }
+            if (h >= 0 && attraction[h].CompositionBp < sc.SegmentMixBp[h] && cpcFloored > 0)
+            {
+                long underParties = (long)demandGenerated * (sc.SegmentMixBp[h] - attraction[h].CompositionBp) / FixedMath.Bp;
+                long underCovers = underParties * Math.Max(1000, avgSizeX1000) / 1000;
+                long spendGap = Math.Max(0, hb - avgBudget);
+                wrongMixLoss = underCovers * spendGap * 6000 / FixedMath.Bp; // ~60% gross margin on the missed higher spend
+                wrongMixSeg = world.Segment((SegmentId)h).Name;
+            }
+        }
         var (primaryCause, bottleneck, pressureStation) = DiagnoseBottleneck(sc, demandGenerated, cpcFloored,
-            seatLoss, kitchenLoss, menuLoss, weakLoss, lostCap, lostWait, lostMenu, compedCount, compLossCents, stOut, avgTicketTime);
+            seatLoss, kitchenLoss, menuLoss, weakLoss, wrongMixLoss, wrongMixSeg,
+            lostCap, lostWait, lostMenu, compedCount, compLossCents, stOut, avgTicketTime);
         int mostProfit = dishOut.Count == 0 ? -1 : dishOut.OrderByDescending(d => d.Contribution.Cents).ThenBy(d => d.RecipeId).First().RecipeId;
         int leastUseful = dishOut.Count == 0 ? -1 : dishOut.OrderBy(d => d.Delivered == 0 ? long.MinValue : d.Contribution.Cents).ThenBy(d => d.RecipeId).First().RecipeId;
         int overallSat = covers == 0 ? 0 : (int)(parties.Where(p => p.State == PState.Paid).Sum(p => (long)p.SatOverall * p.Size) / covers);
@@ -553,7 +603,7 @@ public sealed class ServiceSimulator
             demandGenerated, served, covers, lostCap, lostWait, lostMenu,
             revenue, ingredientCost, labor, overhead, contribution,
             avgTicketTime, serviceFailures, complexityPenaltyBp,
-            dishOut, segOut, stOut, empUtil,
+            dishOut, segOut, attraction, stOut, empUtil,
             primaryCause, bottleneck, mostProfit, leastUseful, pressureStation, overallSat, checksum, log);
     }
 
@@ -589,26 +639,29 @@ public sealed class ServiceSimulator
     // TIER 2 reports the busiest station as a condition/warning, never as the primary loss on its own.
     private static (string primaryCause, string text, StationId busiest) DiagnoseBottleneck(
         MarketScenario sc, int demandGenerated, long cpcFloored,
-        long seatLoss, long kitchenLoss, long menuLoss, long weakLoss,
+        long seatLoss, long kitchenLoss, long menuLoss, long weakLoss, long wrongMixLoss, string wrongMixSeg,
         int lostCap, int lostWait, int lostMenu, int compedCount, long compLossCents,
         List<StationOutcome> st, int avgTicketMin)
     {
         var peak = st.OrderByDescending(s => s.UtilizationBp).ThenBy(s => (int)s.Id).First();
 
-        // Choose the primary channel by MEASURED harm. When the service earns positive marginal
-        // contribution, rank by lost contribution (covers not captured x cpc, plus comped revenue).
-        // When it is loss-making (cpc <= 0) the contribution estimate is meaningless, so rank by raw
-        // lost-party/dish COUNTS so an operational problem is still named without comp-cents dominating.
-        // Deterministic tie order: seating, kitchen, menu-fit, weak-demand.
+        // Choose the primary channel by MEASURED harm, across THREE demand-side channels (weak-attraction =
+        // too few, wrong-mix = wrong crowd, purchase-conversion = arrived-but-didn't-order) and the operational
+        // channels (seating, kitchen). Each reads a DISJOINT slice so no party/contribution is double-counted:
+        // weak-attraction = parties never generated; wrong-mix = a composition opportunity cost; purchase =
+        // NoOrder; seating = WalkedSeat; kitchen = WalkedFood + comps. When the service earns positive marginal
+        // contribution, rank by lost contribution; when loss-making (cpc<=0) rank by raw counts.
+        // Deterministic tie order: seating, kitchen, purchase-conversion, weak-attraction, wrong-mix.
         string cause;
         if (cpcFloored > 0)
         {
-            long maxLoss = Math.Max(Math.Max(seatLoss, kitchenLoss), Math.Max(menuLoss, weakLoss));
+            long maxLoss = Math.Max(Math.Max(Math.Max(seatLoss, kitchenLoss), Math.Max(menuLoss, weakLoss)), wrongMixLoss);
             if (maxLoss == 0) cause = "none";
             else if (seatLoss == maxLoss) cause = "seating";
             else if (kitchenLoss == maxLoss) cause = "kitchen";
-            else if (menuLoss == maxLoss) cause = "menu-fit";
-            else cause = "weak-demand";
+            else if (menuLoss == maxLoss) cause = "purchase-conversion";
+            else if (weakLoss == maxLoss) cause = "weak-attraction";
+            else cause = "wrong-mix";
         }
         else
         {
@@ -616,8 +669,8 @@ public sealed class ServiceSimulator
             if (maxCount == 0) cause = "none";
             else if (lostCap == maxCount) cause = "seating";
             else if (lostWait + compedCount == maxCount) cause = "kitchen";
-            else if (lostMenu == maxCount) cause = "menu-fit";
-            else cause = "weak-demand";
+            else if (lostMenu == maxCount) cause = "purchase-conversion";
+            else cause = "weak-attraction";
         }
 
         string busyStr = $"the {peak.Id} station ran at {peak.UtilizationBp / 100}% (peak queue {peak.PeakQueue})";
@@ -627,8 +680,9 @@ public sealed class ServiceSimulator
         {
             "seating" => $"Primary loss: seating turned away {lostCap} parties at the door (~{new Money(seatLoss)} of lost contribution). More seats or faster table turns would recover the most.",
             "kitchen" => $"Primary loss: the kitchen could not keep pace — {lostWait} parties walked out waiting and {compedCount} dishes were comped (~{new Money(kitchenLoss)} of lost contribution). {Cap(busyStr)} was the tightest point.",
-            "menu-fit" => $"Primary loss: {lostMenu} seated parties found nothing acceptable to order (~{new Money(menuLoss)} of lost contribution). The menu does not fit this market's tastes or prices.",
-            "weak-demand" => $"Primary loss: weak demand — only {demandGenerated} parties attempted a visit versus roughly {sc.ExpectedArrivals} the market could yield. Menu appeal or pricing kept people away.",
+            "purchase-conversion" => $"Primary loss: {lostMenu} seated parties found nothing acceptable to order (~{new Money(menuLoss)} of lost contribution). Customers arrived but the menu's dishes or prices did not convert them.",
+            "weak-attraction" => $"Primary demand issue: weak attraction — only {demandGenerated} parties considered a visit versus roughly {sc.ExpectedArrivals} the market could yield. Menu appeal or expected meal price kept people away.",
+            "wrong-mix" => $"Primary demand issue: wrong mix — the plan under-attracted {wrongMixSeg.ToLowerInvariant()}, the market's higher-spending crowd (~{new Money(wrongMixLoss)} of missed contribution), while filling the room with a lower-value crowd. The operation ran fine; the menu attracted the wrong customers for this market.",
             _ => "Balanced service: demand was met within capacity with no dominant loss channel.",
         };
 

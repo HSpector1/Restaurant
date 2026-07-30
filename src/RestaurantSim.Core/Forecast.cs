@@ -68,8 +68,11 @@ public static class Forecaster
         }
         if (kitchenCoverCap == long.MaxValue) kitchenCoverCap = 0; // no staffed station with dishes
 
-        // seat cover capacity
-        int avgDwell = Tuning.ForecastAvgDwellMin;
+        // seat cover capacity — dwell scales with the captured mix's expected course count (MED-ECON-1), using
+        // the SAME Tuning.SeatEatMin the simulator uses, so a premium/high-course menu turns fewer tables.
+        // expectedCoursesX10 = expected courses per cover x 10 (dishesPerCoverBp is 1 main + P(starter) + P(dessert)).
+        int expectedCoursesX10 = (int)((long)dishesPerCoverBp * 10 / FixedMath.Bp);
+        int avgDwell = Tuning.ForecastNonEatDwellMin + Tuning.SeatEatMin(expectedCoursesX10);
         long seatCoverCap = (long)plan.Seats * sc.ServiceMinutes / avgDwell;
 
         // "Demand opportunity" is the average-capacity, zero-loss ceiling. It is NOT what completes.
@@ -186,8 +189,45 @@ public static class Forecaster
             "Confidence is deliberately LOW: pre-service cannot see execution failures, patience walkouts, or peak-minute crowding; the range is wide and skewed low.",
         };
 
+        // Per-segment attraction (H-LEG-1): expose WHO the plan attracts. Largest-remainder reconciliation so the
+        // pool column sums exactly to ExpectedArrivals and the attracted column exactly to attempts.
+        int S = sc.SegmentMixBp.Length;
+        var segAttr = new List<SegmentAttraction>(S);
+        int poolAcc = 0, partyAcc = 0;
+        for (int s = 0; s < S; s++)
+        {
+            var seg = world.Segment((SegmentId)s);
+            int pool = s < S - 1 ? (int)FixedMath.MulDivRound(sc.ExpectedArrivals, sc.SegmentMixBp[s], FixedMath.Bp) : sc.ExpectedArrivals - poolAcc;
+            int party = s < S - 1 ? (int)FixedMath.MulDivRound(attempts, compBp[s], FixedMath.Bp) : attempts - partyAcc;
+            poolAcc += pool; partyAcc += party;
+            segAttr.Add(new SegmentAttraction((SegmentId)s, seg.Name, pool, captured.ConsiderationBp[s], compBp[s], party));
+        }
+        var attractionNotes = AttractionNotes(sc, segAttr, kitchenCoverCap, meanSizeX10);
+
         return new ForecastSnapshot((int)demandOpportunity, (int)expectedCompleted, revenue, contribution,
-            contribLow, contribHigh, confidenceBp, assumptions);
+            contribLow, contribHigh, confidenceBp, assumptions, segAttr, attractionNotes);
+    }
+
+    /// <summary>One or two plain-language attraction observations derived from the actual per-segment forecast
+    /// (never generic-to-every-plan). H-LEG-1.</summary>
+    private static List<string> AttractionNotes(MarketScenario sc, List<SegmentAttraction> a, long kitchenCoverCap, int meanSizeX10)
+    {
+        var notes = new List<string>();
+        int MarketPct(int poolParties) => (int)((long)poolParties * 100 / Math.Max(1, sc.ExpectedArrivals));
+        var top = a.OrderByDescending(x => x.ConsiderationBp).ThenBy(x => (int)x.Id).First();
+        var dominant = a.OrderByDescending(x => x.CompositionBp).ThenBy(x => (int)x.Id).First();
+        var ignored = a.Where(x => x.ConsiderationBp <= Tuning.ConsiderationFloorBp * 3 && x.PoolParties > 0)
+                       .OrderByDescending(x => x.PoolParties).ThenBy(x => (int)x.Id).FirstOrDefault();
+        if (ignored != null && ignored.Id != top.Id)
+            notes.Add($"This plan barely registers with {ignored.Name.ToLowerInvariant()}: only {ignored.ConsiderationBp / 100}% considered it, so they are just {ignored.CompositionBp / 100}% of arrivals despite being {MarketPct(ignored.PoolParties)}% of this market.");
+        else if (dominant.CompositionBp >= 5000)
+            notes.Add($"Your attracted crowd is mostly {dominant.Name.ToLowerInvariant()} ({dominant.CompositionBp / 100}% of arrivals); service will be tuned to their budget and patience, not the market average.");
+        else
+            notes.Add($"Your strongest pull is {top.Name.ToLowerInvariant()} ({top.ConsiderationBp / 100}% of that crowd considered you); they are {top.CompositionBp / 100}% of who walks in.");
+        long attractedCovers = a.Sum(x => (long)x.Parties) * meanSizeX10 / 10;
+        if (kitchenCoverCap > 0 && attractedCovers > kitchenCoverCap * 12 / 10)
+            notes.Add("You are likely to attract more customers than the kitchen can serve — expect walkouts unless you add capacity or narrow the menu's appeal.");
+        return notes;
     }
 
     /// <summary>

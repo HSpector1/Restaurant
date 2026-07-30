@@ -1,5 +1,16 @@
 namespace RestaurantSim.Core;
 
+/// <summary>
+/// Per-segment attraction (H-LEG-1): makes the menu-responsive demand model visible. Pre-service these are
+/// EXPECTED values from the forecast; post-service they are the REALIZED pool/consideration/arrival mix.
+/// </summary>
+public sealed record SegmentAttraction(
+    SegmentId Id, string Name,
+    int PoolParties,           // the market pool offered for this segment
+    int ConsiderationBp,       // capture rate of this segment's pool (0..10000) — how appealing the plan looked
+    int CompositionBp,         // this segment's share of the attracted arrival mix (row set sums ~10000)
+    int Parties);              // expected (forecast) / actual (autopsy) attracted parties
+
 /// <summary>Immutable pre-service forecast. Computed only from pre-commit information; never recomputed.</summary>
 public sealed record ForecastSnapshot(
     int DemandOpportunity,     // best-case covers if every seated party completed (the average-capacity ceiling)
@@ -9,7 +20,9 @@ public sealed record ForecastSnapshot(
     Money ContributionLow,
     Money ContributionHigh,
     int ConfidenceBp,          // stated confidence the actual falls within [Low, High]
-    IReadOnlyList<string> KeyAssumptions);
+    IReadOnlyList<string> KeyAssumptions,
+    IReadOnlyList<SegmentAttraction> SegmentAttraction, // who the plan is expected to attract (per segment)
+    IReadOnlyList<string> AttractionNotes);             // plain-language attraction observations
 
 public sealed record DishOutcome(
     int RecipeId, string Name, Course Course,
@@ -54,10 +67,11 @@ public sealed record ServiceResult(
     // breakdowns
     IReadOnlyList<DishOutcome> Dishes,
     IReadOnlyList<SegmentOutcome> Segments,
+    IReadOnlyList<SegmentAttraction> Attraction, // realized per-segment pool/consideration/arrival mix (H-LEG-1)
     IReadOnlyList<StationOutcome> StationsOut,
     IReadOnlyList<EmployeeUtil> Employees,
     // causal summary
-    string PrimaryLossCause,   // "seating" | "kitchen" | "menu-fit" | "weak-demand" | "none" — ranked by measured lost contribution
+    string PrimaryLossCause,   // "seating"|"kitchen"|"purchase-conversion"|"weak-attraction"|"wrong-mix"|"none" — ranked by measured lost/missed contribution
     string BottleneckCause,    // full two-tier human text: primary business loss + secondary operational warning
     int MostProfitableRecipeId,
     int LeastUsefulRecipeId,
