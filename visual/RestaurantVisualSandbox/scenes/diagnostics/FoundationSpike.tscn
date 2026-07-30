@@ -1,0 +1,4 @@
+[gd_scene load_steps=2 format=3 uid="uid://bv0fspike01"]
+[ext_resource type="Script" path="res://scripts/foundation_spike.gd" id="1"]
+[node name="FoundationSpike" type="Node3D"]
+script = ExtResource("1")
