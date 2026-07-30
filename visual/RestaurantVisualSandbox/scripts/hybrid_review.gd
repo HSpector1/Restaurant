@@ -1,7 +1,9 @@
 extends Node3D
 ## Loop-4 hybrid review. Args: --mode=lineup|clip|compare --char=NAME --clip=idle|walk|sit|reach --closeup=1
 const GEN := "res://assets/generated/%s.glb"
-const CLIP := {"idle": "Idle", "walk": "Walk", "sit": "Sitting_Idle", "reach": "PickUp_Table"}
+const CLIP := {"idle": "Idle", "walk": "Walk", "sit": "Sitting_Idle", "reach": "PickUp_Table",
+	"eat": "Eat", "impatient": "Impatient", "seek": "SeekAttention", "sitenter": "Sitting_Enter",
+	"sitexit": "Sitting_Exit", "queue": "Idle", "carry": "ServeCarry", "hold": "CookHold"}
 
 func _ready() -> void:
 	_warm()
@@ -9,7 +11,16 @@ func _ready() -> void:
 	var mode := _arg("mode", "lineup")
 	var clip := _arg("clip", "idle")
 	var cam := Camera3D.new(); add_child(cam); cam.current = true
-	if mode == "lineup":
+	if mode == "pop":
+		var chars := ["CHAR_Hybrid_Customer_V1", "CHAR_Hybrid_Customer_V2", "CHAR_Hybrid_Customer_V3",
+			"CHAR_Hybrid_Customer_V4", "CHAR_Hybrid_Customer_V5", "CHAR_Hybrid_Customer_V6"]
+		var poses := (["Idle", "Idle", "Idle", "Idle", "Idle", "Idle"] if clip == "idle"
+			else ["Sitting_Idle", "Eat", "SeekAttention", "Impatient", "Sitting_Idle", "Eat"])
+		var x := -3.1
+		for i in chars.size():
+			_spawn(chars[i], Vector3(x, 0, 0), poses[i]); _lab("V%d" % (i + 1), Vector3(x, 2.0, 0), Color("e8dcc2")); x += 1.24
+		cam.position = Vector3(0, 1.5, 5.4); cam.look_at(Vector3(0, 0.9, 0))
+	elif mode == "lineup":
 		var chars := ["CHAR_Hybrid_Server_Average", "CHAR_Hybrid_Server_Slim", "CHAR_Hybrid_Cook_Average", "CHAR_Hybrid_Cook_Broad"]
 		var x := -2.4
 		for c in chars:
@@ -19,6 +30,10 @@ func _ready() -> void:
 		_spawn("CHAR_Base_Average", Vector3(-0.9, 0, 0), CLIP.get(clip, "Idle")); _lab("A procedural", Vector3(-0.9, 2.05, 0), Color("ffd166"))
 		_spawn(_arg("char", "CHAR_Hybrid_Server_Average"), Vector3(0.9, 0, 0), CLIP.get(clip, "Idle")); _lab("C hybrid", Vector3(0.9, 2.05, 0), Color("52b788"))
 		cam.position = Vector3(0, 1.15, 3.7); cam.look_at(Vector3(0, 0.95, 0))
+	elif mode == "twoup":
+		_spawn(_arg("a", "CHAR_Hybrid_Customer_V1"), Vector3(-0.85, 0, 0), CLIP.get(clip, "Idle")); _lab(_arg("la", "LOD0"), Vector3(-0.85, 2.05, 0), Color("ffd166"))
+		_spawn(_arg("b", "CHAR_Hybrid_Customer_V1_LOD1"), Vector3(0.85, 0, 0), CLIP.get(clip, "Idle")); _lab(_arg("lb", "LOD1"), Vector3(0.85, 2.05, 0), Color("52b788"))
+		cam.position = Vector3(0, 1.05, 3.4); cam.look_at(Vector3(0, 0.85, 0))
 	else:
 		var ch := _arg("char", "CHAR_Hybrid_Cook_Average")
 		_spawn(ch, Vector3.ZERO, CLIP.get(clip, "Idle"))

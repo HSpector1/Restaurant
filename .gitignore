@@ -86,3 +86,7 @@ Thumbs.db
 # NOTE: evidence intentionally committed under reports/visual/v0/ is NOT ignored.
 # (*.png screenshots, *.mp4 / *.gif recordings, *.csv / *.md performance & reports)
 # The audio/binary-art ignores above (*.wav/*.mp3/*.ogg/*.fbx/*.glb/...) do not match them.
+
+# python bytecode
+tools/blender/__pycache__/
+*.pyc

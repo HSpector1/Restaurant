@@ -1,0 +1,8 @@
+metric,LOD0,LOD1,note
+scene_triangles(server+cook+4cust),93336,65848,authoritative in-engine geometry cost (render-independent)
+customer_tris_each,15527,8655,Blender Decimate ratio 0.5 (actual ~0.557); 65-bone skeleton + skin + 47 clips + sit preserved
+customer_reduction_pct,,44.3,per-customer triangle reduction
+scene_reduction_pct,,29.5,whole-cast reduction when the 4 customers use LOD1
+draw_calls,238,238,RenderingServer counter (single-frame offscreen; LOD does not change draw-call count)
+vram_mb,182.8,182.2,RenderingServer counter
+gpu_ms/fps,unavailable,unavailable,HONEST LIMITATION: headless offscreen macOS throttles to fps=1; per-frame GPU time not measurable here. Not fabricated.

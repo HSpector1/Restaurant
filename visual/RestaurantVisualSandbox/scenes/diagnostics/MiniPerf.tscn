@@ -1,0 +1,4 @@
+[gd_scene load_steps=2 format=3 uid="uid://bminiperf05"]
+[ext_resource type="Script" path="res://scripts/mini_perf.gd" id="1"]
+[node name="MiniPerf" type="Node"]
+script = ExtResource("1")

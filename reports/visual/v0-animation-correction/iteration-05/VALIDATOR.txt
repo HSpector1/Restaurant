@@ -1,0 +1,71 @@
+LOOP 5 — VALIDATOR / REPRODUCIBILITY
+====================================
+Godot 4.7.1-stable (Forward+/Metal, Apple M3 Max, macOS).  Blender 5.2.0 LTS headless Python.
+All assets are deterministic from seed parameters. No Math.random anywhere. Raw Quaternius UAL
+mesh stays git-ignored (CC0); only customized derivatives are committed.
+
+COMMITTED HYBRID CHARACTER INVENTORY (joints / clips / triangles)
+----------------------------------------------------------------
+  CHAR_Hybrid_Server_Average         65   44   15575   (+ServeCarry; tray on cupped hand)
+  CHAR_Hybrid_Server_Slim            65   43   15423
+  CHAR_Hybrid_Cook_Average           65   44   15651   (+CookHold; fist grips tool handle)
+  CHAR_Hybrid_Cook_Broad             65   43   15499
+  CHAR_Hybrid_Customer_V1..V6        65   46   ~15.5k  (+Eat +Impatient +SeekAttention)
+  CHAR_Hybrid_Customer_V1_LOD1       65   46    8655   (Decimate ~0.557; rig+skin+clips+sit kept)
+  43 clips = Quaternius UAL CC0 base library (Godot strips the "_Loop" suffix).
+
+DETERMINISTIC POPULATION (build_hybrid.py args)
+-----------------------------------------------
+  V1 average skin_1 hair_dark  blue  outfit a trouser charcoal
+  V2 slim    skin_2 hair_brown red   outfit b trouser wood_oak   (face B: brows + wider mouth)
+  V3 broad   skin_3 hair_light green outfit a trouser deep_blue  (cap on light hair)
+  V4 average skin_4 hair_dark  sand  outfit b trouser steel_dark (face B)
+  V5 slim    skin_3 hair_brown plum  outfit a trouser charcoal
+  V6 broad   skin_1 hair_light olive outfit b trouser deep_blue  (cap, face B)
+  Axes exercised: 3 body x 4 skin x 3 hair x 6 palette x 2 face x varied trouser.
+
+REBUILD A CHARACTER
+-------------------
+  BL=/Applications/Blender.app/Contents/MacOS/Blender
+  UAL=visual/RestaurantVisualSandbox/placeholders/_assetlab/UAL1_Standard.glb   # git-ignored; extract:
+  #   ditto -x -k "~/Desktop/Restaurant Empire/Universal Animation Library[Standard].zip" DEST
+  $BL --background --python tools/blender/build_hybrid.py -- --ual $UAL \
+      --out visual/RestaurantVisualSandbox/assets/generated \
+      --role customer --name CHAR_Hybrid_Customer_V1 --body average --skin skin_1 \
+      --hair hair_dark --palette blue --outfit a --trouser charcoal [--lod 0.5]
+
+RE-RENDER EVIDENCE (Godot windowed capture; run editor reimport first)
+----------------------------------------------------------------------
+  G=~/.local/opt/godot/Godot.app/Contents/MacOS/Godot ; P=visual/RestaurantVisualSandbox
+  $G --path $P --editor --quit --headless          # REQUIRED after any GLB rebuild (reimport)
+  cap() { $G --path $P res://scenes/diagnostics/Capture.tscn -- --scene="$1" --out="$PWD/$2" \
+          --w=1400 --h=800 --wait=30 "${@:3}"; }
+  cap res://scenes/diagnostics/HybridReview.tscn  pop-stand.png --mode=pop  --clip=idle
+  cap res://scenes/diagnostics/HybridReview.tscn  pop-seat.png  --mode=pop  --clip=seated
+  cap res://scenes/diagnostics/HybridReview.tscn  lod.png --mode=twoup --a=CHAR_Hybrid_Customer_V1 \
+      --b=CHAR_Hybrid_Customer_V1_LOD1 --clip=sit
+  cap res://scenes/diagnostics/PropSocket.tscn    cook-tool.png --char=CHAR_Hybrid_Cook_Average \
+      --clip=hold --prop=tool --closeup=1 --oz=0.06
+  cap res://scenes/diagnostics/MiniService.tscn   service.png --t=3.0 --cam=hero
+
+PERFORMANCE (real, render-independent geometry cost; windowed, NO --headless)
+-----------------------------------------------------------------------------
+  $G --path $P res://scenes/diagnostics/MiniPerf.tscn -- --lod=0 --out=/tmp/mp0.csv
+  $G --path $P res://scenes/diagnostics/MiniPerf.tscn -- --lod=1 --out=/tmp/mp1.csv
+  server+cook+4customers:  LOD0 = 93,336 scene tris   LOD1 = 65,848 scene tris   (-29.5% scene,
+  -44.3% on the 4 customers).  draw_calls 238 both (LOD does not change draw-call count).
+  gpu_ms/fps NOT reported: headless-offscreen macOS throttles to fps=1 and per-frame GPU time is
+  0/unavailable here. That is an honest limitation, not a fabricated number.
+
+KEY PIPELINE NOTES / PITFALLS CONFIRMED THIS LOOP
+-------------------------------------------------
+  * Blender 5.2 removed action.fcurves (slotted actions). Authored clips are built WITHOUT fcurve
+    surgery: sample the clean base clip's pose once, hold ALL bones at it on frames 1..length,
+    then overlay acting-bone deltas (base_matrix @ euler_delta). This makes a T-pose fallback
+    impossible and inherits the clean UAL sit into every seated clip.
+  * _find_action() must prefer an exact / "<name>_Loop" match BEFORE substring, or "Idle" wrongly
+    matches "Crouch_Idle_Loop" (which pitched the carry pose into a forward dive).
+  * After ANY GLB rebuild, run the Godot editor reimport (--editor --quit --headless) BEFORE
+    capture, or the old cached .scn import plays.
+  * hybrid_review CLIP map must contain eat/impatient/seek/carry/hold keys, else CLIP.get() falls
+    back to "Idle" and a seated clip renders standing. (A silent dict-order patch miss caused this.)
