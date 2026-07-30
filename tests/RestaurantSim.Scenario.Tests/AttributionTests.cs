@@ -56,14 +56,14 @@ public class AttributionTests
     }
 
     [Fact]
-    public void Overpriced_menu_with_spare_capacity_attributes_to_weak_demand()
+    public void Overpriced_menu_with_spare_capacity_attributes_to_weak_attraction()
     {
         var overpriced = new ServicePlan("overpriced",
             new[] { new MenuItem(1, 4000), new MenuItem(4, 6000) },
             new Dictionary<int, Assignment> { { 3, Assignment.Grill }, { 6, Assignment.Cold }, { 7, Assignment.FrontOfHouse } },
             60, 10000);
         var r = Run(overpriced, "enthusiast-evening");
-        Assert.Equal("weak-demand", r.PrimaryLossCause);
+        Assert.Equal("weak-attraction", r.PrimaryLossCause);
     }
 
     [Fact]
