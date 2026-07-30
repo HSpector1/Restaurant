@@ -10,15 +10,15 @@ _Value-heavy, high-volume, price-sensitive, small parties, early peak. Rewards f
 
 | Strategy | median contrib | p10 | p90 | loss% | avg covers | avg sat | avg ticket | win% |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|
-| Focused Value | $1682.50 | $1480.00 | $1892.00 | 0% | 170 | 604 | 11m | 93% |
-| Premium Craft | $1064.12 | $635.46 | $1549.56 | 1% | 42 | 719 | 17m | 6% |
-| Broad Menu | $393.00 | -$121.50 | $933.50 | 15% | 79 | 580 | 19m | 0% |
-| Overcapacity | -$572.00 | -$756.00 | -$424.50 | 100% | 23 | 538 | 19m | 0% |
+| Focused Value | $1667.50 | $1441.00 | $1826.00 | 0% | 167 | 605 | 11m | 91% |
+| Premium Craft | $1071.02 | $635.46 | $1564.16 | 1% | 42 | 717 | 17m | 8% |
+| Broad Menu | $550.50 | $19.00 | $1078.00 | 7% | 83 | 576 | 19m | 0% |
+| Overcapacity | -$575.00 | -$756.00 | -$424.50 | 100% | 23 | 533 | 19m | 0% |
 | Understaffed | -$402.00 | -$529.00 | -$261.50 | 100% | 14 | 512 | 21m | 0% |
-| Balanced Competent | -$20.50 | -$429.50 | $388.00 | 53% | 64 | 576 | 19m | 0% |
-| Overpriced Weak Execution | -$245.90 | -$522.50 | $219.20 | 76% | 10 | 404 | 26m | 0% |
-| Station Bottleneck | -$316.00 | -$473.50 | -$50.50 | 93% | 19 | 603 | 19m | 0% |
-| Intentionally Bad | -$118.00 | -$237.50 | $32.00 | 80% | 9 | 548 | 21m | 0% |
+| Balanced Competent | $134.00 | -$376.50 | $632.50 | 38% | 69 | 567 | 19m | 0% |
+| Overpriced Weak Execution | -$245.90 | -$539.20 | $219.20 | 76% | 10 | 402 | 26m | 0% |
+| Station Bottleneck | -$316.00 | -$473.50 | -$44.50 | 92% | 19 | 599 | 19m | 0% |
+| Intentionally Bad | -$118.00 | -$237.50 | $32.00 | 80% | 9 | 547 | 21m | 0% |
 
 **Winner:** Focused Value  ·  **profitable strategies (median >= +$150):** 3
 
@@ -28,17 +28,17 @@ _Mid-budget social diners in groups, multi-course, moderate patience. Rewards a 
 
 | Strategy | median contrib | p10 | p90 | loss% | avg covers | avg sat | avg ticket | win% |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|
-| Focused Value | $1816.50 | $1461.00 | $2195.00 | 0% | 153 | 722 | 10m | 60% |
-| Premium Craft | $1412.94 | $274.46 | $2633.06 | 6% | 70 | 590 | 24m | 36% |
-| Broad Menu | $241.50 | -$449.00 | $1153.00 | 30% | 89 | 529 | 25m | 2% |
-| Overcapacity | -$578.50 | -$882.50 | -$211.00 | 98% | 33 | 573 | 21m | 0% |
+| Focused Value | $1805.00 | $1461.50 | $2174.50 | 0% | 152 | 711 | 10m | 7% |
+| Premium Craft | $2623.06 | $769.60 | $3788.42 | 0% | 87 | 579 | 24m | 71% |
+| Broad Menu | $1954.00 | $229.00 | $2667.50 | 7% | 119 | 522 | 24m | 16% |
+| Overcapacity | -$578.50 | -$882.50 | -$211.00 | 98% | 33 | 556 | 21m | 0% |
 | Understaffed | -$421.00 | -$553.00 | -$199.00 | 100% | 17 | 517 | 25m | 0% |
-| Balanced Competent | $135.00 | -$419.50 | $943.00 | 36% | 75 | 597 | 22m | 1% |
-| Overpriced Weak Execution | -$719.40 | -$986.50 | -$438.50 | 98% | 9 | 402 | 28m | 0% |
-| Station Bottleneck | -$521.00 | -$740.00 | -$209.50 | 100% | 20 | 617 | 21m | 0% |
-| Intentionally Bad | -$237.50 | -$381.00 | $10.50 | 87% | 11 | 519 | 24m | 0% |
+| Balanced Competent | $1226.00 | $59.50 | $2122.00 | 6% | 102 | 567 | 22m | 5% |
+| Overpriced Weak Execution | -$687.10 | -$992.50 | -$355.90 | 98% | 9 | 397 | 27m | 0% |
+| Station Bottleneck | -$520.50 | -$740.00 | -$209.50 | 100% | 20 | 610 | 21m | 0% |
+| Intentionally Bad | -$237.50 | -$381.00 | $10.50 | 87% | 11 | 517 | 24m | 0% |
 
-**Winner:** Focused Value  ·  **profitable strategies (median >= +$150):** 3
+**Winner:** Premium Craft  ·  **profitable strategies (median >= +$150):** 4
 
 ## Destination Enthusiast Evening  (`enthusiast-evening`)
 
@@ -46,22 +46,22 @@ _High-budget enthusiasts, lower volume, high quality expectations, patient. Rewa
 
 | Strategy | median contrib | p10 | p90 | loss% | avg covers | avg sat | avg ticket | win% |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|
-| Focused Value | $394.50 | $95.50 | $691.50 | 2% | 71 | 716 | 10m | 0% |
-| Premium Craft | $2313.06 | $845.32 | $3445.88 | 0% | 76 | 583 | 25m | 76% |
-| Broad Menu | $1183.00 | -$21.00 | $2072.00 | 10% | 91 | 549 | 25m | 6% |
-| Overcapacity | $348.00 | -$106.00 | $998.50 | 13% | 50 | 575 | 21m | 0% |
+| Focused Value | $394.50 | $95.50 | $691.50 | 2% | 71 | 715 | 10m | 0% |
+| Premium Craft | $3051.48 | $1879.60 | $3839.04 | 0% | 86 | 586 | 24m | 95% |
+| Broad Menu | $1860.50 | $997.00 | $2485.50 | 0% | 104 | 543 | 24m | 5% |
+| Overcapacity | $348.00 | -$120.00 | $998.50 | 13% | 50 | 562 | 22m | 0% |
 | Understaffed | -$188.50 | -$405.50 | $60.00 | 86% | 24 | 480 | 27m | 0% |
-| Balanced Competent | $1359.00 | $866.50 | $1695.00 | 0% | 83 | 654 | 18m | 17% |
-| Overpriced Weak Execution | -$613.50 | -$903.80 | -$248.80 | 93% | 10 | 344 | 28m | 0% |
-| Station Bottleneck | -$153.00 | -$518.00 | $231.00 | 68% | 26 | 588 | 22m | 0% |
-| Intentionally Bad | -$166.00 | -$334.00 | $151.50 | 73% | 13 | 468 | 25m | 0% |
+| Balanced Competent | $1361.00 | $903.50 | $1759.50 | 0% | 84 | 646 | 18m | 0% |
+| Overpriced Weak Execution | -$632.70 | -$932.10 | -$199.50 | 93% | 10 | 340 | 28m | 0% |
+| Station Bottleneck | -$149.50 | -$518.00 | $227.50 | 67% | 26 | 582 | 22m | 0% |
+| Intentionally Bad | -$166.00 | -$334.00 | $151.50 | 73% | 13 | 466 | 25m | 0% |
 
 **Winner:** Premium Craft  ·  **profitable strategies (median >= +$150):** 5
 
 ## Dominance check
 
 - **lunch-rush** best strategy: `Focused Value`
-- **social-dinner** best strategy: `Focused Value`
+- **social-dinner** best strategy: `Premium Craft`
 - **enthusiast-evening** best strategy: `Premium Craft`
 
 Distinct winning strategies across scenarios: **2** of 3. No single strategy wins across all markets: context changes the best plan. ✅
