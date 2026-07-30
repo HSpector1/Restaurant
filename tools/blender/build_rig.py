@@ -138,7 +138,42 @@ def clip_walk_stop(arm):
     _key(arm, "upperarm_L", 1, rot=(-14, 0, 8)); _key(arm, "upperarm_R", 1, rot=(14, 0, -8))
     _key(arm, "upperarm_L", 10, rot=(0, 0, 6)); _key(arm, "upperarm_R", 10, rot=(0, 0, -6))
 
-CLIPS = {"Idle": clip_idle, "Walk": clip_walk, "WalkStop": clip_walk_stop}
+def clip_carry(arm):
+    # both forearms up/forward holding a tray, slight bob
+    _action(arm, "Carry")
+    for f, b in ((1, 0), (30, 3), (60, 0)):
+        _key(arm, "upperarm_L", f, rot=(-55, 0, 12)); _key(arm, "upperarm_R", f, rot=(-55, 0, -12))
+        _key(arm, "lowerarm_L", f, rot=(-70, 0, 0)); _key(arm, "lowerarm_R", f, rot=(-70, 0, 0))
+        _key(arm, "spine", f, rot=(b, 0, 0))
+
+def clip_cook(arm):
+    # lean over the station, arms working forward with a repetitive motion
+    _action(arm, "Cook")
+    for f, work in ((1, -35), (15, -55), (30, -35)):
+        _key(arm, "spine", f, rot=(16, 0, 0)); _key(arm, "chest", f, rot=(8, 0, 0))
+        _key(arm, "upperarm_L", f, rot=(work, 0, 14)); _key(arm, "upperarm_R", f, rot=(work + 8, 0, -14))
+        _key(arm, "lowerarm_L", f, rot=(-40, 0, 0)); _key(arm, "lowerarm_R", f, rot=(-50, 0, 0))
+
+def clip_sit(arm):
+    # hips down to seat height, thighs forward, shins down, seated idle bob
+    _action(arm, "Sit")
+    for f, b in ((1, 0), (40, 2), (80, 0)):
+        _key(arm, "pelvis", f, loc=(0, 0, -0.42))
+        _key(arm, "upperleg_L", f, rot=(86, 0, 0)); _key(arm, "upperleg_R", f, rot=(86, 0, 0))
+        _key(arm, "lowerleg_L", f, rot=(-84, 0, 0)); _key(arm, "lowerleg_R", f, rot=(-84, 0, 0))
+        _key(arm, "spine", f, rot=(b, 0, 0))
+        _key(arm, "upperarm_L", f, rot=(-10, 0, 6)); _key(arm, "upperarm_R", f, rot=(-10, 0, -6))
+
+def clip_wipe(arm):
+    # bend over a table, one arm wiping in an arc
+    _action(arm, "Wipe")
+    for f, sweep in ((1, 10), (15, -20), (30, 10)):
+        _key(arm, "spine", f, rot=(34, 0, 0)); _key(arm, "chest", f, rot=(12, 0, 0))
+        _key(arm, "upperarm_R", f, rot=(-60, 0, sweep)); _key(arm, "lowerarm_R", f, rot=(-40, 0, 0))
+        _key(arm, "upperarm_L", f, rot=(-30, 0, 10))
+
+CLIPS = {"Idle": clip_idle, "Walk": clip_walk, "WalkStop": clip_walk_stop,
+         "Carry": clip_carry, "Cook": clip_cook, "Sit": clip_sit, "Wipe": clip_wipe}
 
 def build_profile(profile, clip_names, outdir):
     reset()
