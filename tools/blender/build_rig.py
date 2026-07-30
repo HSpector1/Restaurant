@@ -116,7 +116,29 @@ def clip_idle(arm):
         _key(arm, "spine", f, rot=(a, 0, 0)); _key(arm, "chest", f, rot=(a * 0.5, 0, 0))
         _key(arm, "upperarm_L", f, rot=(0, 0, a * 0.6)); _key(arm, "upperarm_R", f, rot=(0, 0, -a * 0.6))
 
-CLIPS = {"Idle": clip_idle}
+def clip_walk(arm):
+    # in-place walk, 24-frame loop; Godot translates the node along the path
+    _action(arm, "Walk")
+    seq = [(1, 28, 0), (7, 0, 22), (13, -28, 0), (19, 0, 22), (25, 28, 0)]
+    for f, sw, knee in seq:
+        _key(arm, "upperleg_L", f, rot=(sw, 0, 0))
+        _key(arm, "upperleg_R", f, rot=(-sw, 0, 0))
+        _key(arm, "lowerleg_L", f, rot=(knee if sw < 0 else 4, 0, 0))
+        _key(arm, "lowerleg_R", f, rot=(knee if sw > 0 else 4, 0, 0))
+        _key(arm, "upperarm_L", f, rot=(-sw * 0.7, 0, 8))
+        _key(arm, "upperarm_R", f, rot=(sw * 0.7, 0, -8))
+        _key(arm, "spine", f, rot=(3, 0, 0))
+        _key(arm, "pelvis", f, loc=(0, 0, 0.02 if f in (7, 19) else 0.0))
+
+def clip_walk_stop(arm):
+    # short settle from stride to neutral (start/stop transition)
+    _action(arm, "WalkStop")
+    _key(arm, "upperleg_L", 1, rot=(20, 0, 0)); _key(arm, "upperleg_R", 1, rot=(-20, 0, 0))
+    _key(arm, "upperleg_L", 10, rot=(0, 0, 0)); _key(arm, "upperleg_R", 10, rot=(0, 0, 0))
+    _key(arm, "upperarm_L", 1, rot=(-14, 0, 8)); _key(arm, "upperarm_R", 1, rot=(14, 0, -8))
+    _key(arm, "upperarm_L", 10, rot=(0, 0, 6)); _key(arm, "upperarm_R", 10, rot=(0, 0, -6))
+
+CLIPS = {"Idle": clip_idle, "Walk": clip_walk, "WalkStop": clip_walk_stop}
 
 def build_profile(profile, clip_names, outdir):
     reset()
