@@ -47,3 +47,6 @@ Icon?
 /scratch/
 /tmp/
 *.log
+
+# M1A Cloudflare Pages publish output
+/publish/
