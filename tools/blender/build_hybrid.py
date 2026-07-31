@@ -106,25 +106,23 @@ def author_from(arm, name, base_sub, specs):
 SERVE_ARM = {"upperarm_r": (42, 0, 12), "lowerarm_r": (0, 0, -95)}
 SERVE_GRIP = 27
 
-def author_walkcarry(arm):
-    """Walk with the right arm PINNED in the carry pose (legs/torso keep the walk motion).
-    Bakes every bone per frame: non-acting bones follow Walk; the carry arm holds fixed."""
-    idle = _find_action("Idle"); walk = _find_action("Walk")
+def author_pinned_walk(arm, name, deltas, base_walk="Walk"):
+    """Walk with the given bones PINNED to (Idle-pose + delta) while legs/torso keep the walk
+    motion. Bakes every bone per frame. Used for one-handed WalkCarry and two-handed TubCarry."""
+    idle = _find_action("Idle"); walk = _find_action(base_walk)
     if idle is None or walk is None:
-        print("WARN walkcarry missing base"); return
+        print("WARN pinned_walk missing base", base_walk); return
     if arm.animation_data is None:
         arm.animation_data_create()
-    # fixed carry pose for the right arm, sampled from Idle + the serve deltas
     arm.animation_data.action = idle
     bpy.context.scene.frame_set(int(idle.frame_range[0]) + 3); bpy.context.view_layer.update()
     fixed = {}
-    armspec = dict(SERVE_ARM); armspec.update(_fingers_curl(SERVE_GRIP))
-    for b, delta in armspec.items():
+    for b, delta in deltas.items():
         if b in arm.pose.bones:
             dm = Euler([math.radians(x) for x in delta], 'XYZ').to_matrix().to_4x4()
             fixed[b] = arm.pose.bones[b].matrix_basis.copy() @ dm
     f0 = int(walk.frame_range[0]); f1 = int(walk.frame_range[1])
-    new = bpy.data.actions.new("WalkCarry")
+    new = bpy.data.actions.new(name)
     for f in range(f0, f1 + 1):
         arm.animation_data.action = walk
         bpy.context.scene.frame_set(f); bpy.context.view_layer.update()
@@ -138,6 +136,24 @@ def author_walkcarry(arm):
             if pb.name in ("root", "pelvis"):
                 pb.keyframe_insert("location", frame=f)
     return new
+
+def author_walkcarry(arm):
+    d = dict(SERVE_ARM); d.update(_fingers_curl(SERVE_GRIP))
+    author_pinned_walk(arm, "WalkCarry", d)
+
+# two-handed bus-tub hold: upper arms stay low, elbows bend so both forearms point FORWARD at
+# waist height and the hands meet in front (no outward/upward spread).
+TUB_ARMS = {"upperarm_r": (16, 0, 0), "lowerarm_r": (0, 0, -80),
+            "upperarm_l": (16, 0, 0), "lowerarm_l": (0, 0, 80), "spine_02": (6, 0, 0)}
+
+def _tub_grip():
+    d = dict(TUB_ARMS)
+    d.update(_fingers_curl(30))
+    for fn in ("index", "middle", "ring", "pinky"):
+        for seg in ("01", "02", "03"):
+            d["%s_%s_l" % (fn, seg)] = (0, 0, 30)
+    d["thumb_01_l"] = (0, 15, 15); d["thumb_02_l"] = (0, 15, 0)
+    return d
 
 def add_action_clips(arm, role):
     if role in ("server", "cook"):
@@ -181,6 +197,47 @@ def add_action_clips(arm, role):
         author_from(arm, "SeekAttention", "Sitting_Idle", {
             "upperarm_r": [(1, (0, 0, 0)), (16, (128, 0, -10)), (44, (128, 0, -10)), (60, (0, 0, 0))],
             "lowerarm_r": [(1, (0, 0, -20)), (16, (0, 0, -8)), (44, (0, 0, -8)), (60, (0, 0, -20))]})
+    if role == "host":
+        # CheckList / podium-idle: both hands together in front holding a clipboard, head down
+        # CheckList / podium-idle: left forearm up holding a clipboard at chest, head down to read;
+        # right arm relaxed. One-handed hold reads cleanly and avoids the both-hands-center problem.
+        checklist = {"upperarm_l": [(1, (30, 0, 6)), (48, (30, 0, 6))],
+                     "lowerarm_l": [(1, (0, 0, 96)), (48, (0, 0, 96))],
+                     "Head": [(1, (26, 0, 0)), (48, (26, 0, 0))]}
+        for fn in ("index", "middle", "ring", "pinky"):
+            for seg in ("01", "02", "03"):
+                checklist["%s_%s_l" % (fn, seg)] = [(1, (0, 0, 26)), (48, (0, 0, 26))]
+        author_from(arm, "CheckList", "Idle", checklist)
+        # Greet: right arm opens outward/up in welcome, slight forward lean
+        author_from(arm, "Greet", "Idle", {
+            "upperarm_r": [(1, (0, 0, 0)), (14, (58, 0, -46)), (40, (58, 0, -46)), (54, (0, 0, 0))],
+            "lowerarm_r": [(1, (0, 0, -10)), (14, (0, 0, -34)), (40, (0, 0, -34)), (54, (0, 0, -10))],
+            "spine_02": [(1, (0, 0, 0)), (14, (8, 0, 0)), (54, (0, 0, 0))]})
+        # GestureDining: right arm sweeps out to the side, presenting the dining room
+        author_from(arm, "GestureDining", "Idle", {
+            "upperarm_r": [(1, (0, 0, 0)), (18, (26, 0, -74)), (46, (26, 0, -74)), (60, (0, 0, 0))],
+            "lowerarm_r": [(1, (0, 0, -10)), (18, (0, 0, -14)), (46, (0, 0, -14)), (60, (0, 0, -10))],
+            "Head": [(1, (0, 0, 0)), (18, (0, 0, -12)), (46, (0, 0, -12)), (60, (0, 0, 0))]})
+        # Apologetic: both forearms rise, palms out, head tilt (delay/queue acknowledgement)
+        author_from(arm, "Apologetic", "Idle", {
+            "upperarm_l": [(1, (0, 0, 0)), (24, (24, 0, 40)), (60, (24, 0, 40))],
+            "lowerarm_l": [(1, (0, 0, 10)), (24, (0, 0, 78)), (60, (0, 0, 78))],
+            "upperarm_r": [(1, (0, 0, 0)), (24, (24, 0, -40)), (60, (24, 0, -40))],
+            "lowerarm_r": [(1, (0, 0, -10)), (24, (0, 0, -78)), (60, (0, 0, -78))],
+            "Head": [(1, (0, 0, 0)), (24, (0, 0, 14)), (60, (0, 0, 14))]})
+    if role == "busser":
+        # TubHold (standing) + TubCarry (walking) — both hands under a bus tub in front
+        author_from(arm, "TubHold", "Idle", {b: [(1, v), (48, v)] for b, v in _tub_grip().items()})
+        author_pinned_walk(arm, "TubCarry", _tub_grip())
+        # Wipe: lean over the table, right hand flat, sweeping side-to-side on the surface
+        wg = _fingers_curl(14)
+        wipe = {"spine_02": [(1, (26, 0, 0)), (16, (26, 0, 0)), (32, (26, 0, 0))],
+                "upperarm_r": [(1, (82, 0, 6)), (16, (82, 0, 22)), (32, (82, 0, 6))],
+                "lowerarm_r": [(1, (0, 0, -34)), (16, (0, 0, -30)), (32, (0, 0, -34))],
+                "Head": [(1, (24, 0, 0)), (16, (24, 0, 0)), (32, (24, 0, 0))]}
+        for b, r in wg.items():
+            wipe[b] = [(1, r), (16, r), (32, r)]
+        author_from(arm, "Wipe", "Idle", wipe)
 
 def add_lod(body, ratio):
     m = body.modifiers.new("dec", 'DECIMATE'); m.ratio = ratio
@@ -199,7 +256,7 @@ def build(role, body, skin_key, hair_key, palette, ual, outdir, lod, outfit, nam
     top_key = PALETTES.get(palette, "server_blue")
     # ---- garment (remediation): a body-HUGGING shirt that wraps shoulders + connects to the
     # arms via short skinned sleeves, instead of a wide flat floating slab with bare shoulders.
-    garment_key = "chef_white" if role == "cook" else top_key
+    garment_key = {"cook": "chef_white", "host": "plaster_cream", "busser": "busser_green"}.get(role, top_key)
     gm = k.mat("MAT_Garment", garment_key, 0.6)
     clothes = []
     # torso: hip(0.155) -> chest(0.185) taper, hugs the ~0.18 body; extends down to the
@@ -214,11 +271,24 @@ def build(role, body, skin_key, hair_key, palette, ual, outdir, lod, outfit, nam
     # neckline / collar ring
     ck = "chef_white" if role == "cook" else "plaster_cream"
     clothes.append(k.cyl("collar", 0.115, 0.055, (0, 0.01, 1.45), k.mat("MAT_Collar", ck, 0.7), base=True, verts=20, r2=0.10))
-    # crew aprons over the torso
+    # crew aprons / role garments over the torso
     if role == "server":
         clothes.append(k.box("apron", (0.24, 0.03, 0.42), (0, 0.155, 0.98), k.mat("MAT_Apron", "apron_white", 0.85), bevel=0.02))
     elif role == "cook":
         clothes.append(k.box("apron", (0.24, 0.03, 0.40), (0, 0.155, 0.96), k.mat("MAT_Apron", "apron_white", 0.85), bevel=0.02))
+    elif role == "host":
+        # formal navy VEST over the white shirt (clearly larger than the shirt so it reads as a
+        # vest, chest->waist) + a contrasting placket/tie accent down the front
+        clothes.append(k.cyl("vest", 0.188, 0.44, (0, 0.006, 0.92), k.mat("MAT_Vest", "deep_blue", 0.5), base=True, verts=24, r2=0.202))
+        clothes.append(k.box("placket", (0.034, 0.02, 0.34), (0, 0.205, 1.05), k.mat("MAT_Tie", "terracotta", 0.5)))
+    elif role == "busser":
+        # utility apron: darker + longer (waist to mid-thigh), distinct from crew white
+        clothes.append(k.box("apron", (0.27, 0.03, 0.54), (0, 0.165, 0.84), k.mat("MAT_Apron", "charcoal", 0.85), bevel=0.02))
+        # rolled-sleeve cuffs (contrasting band at the sleeve ends)
+        for s in (-1, 1):
+            cuff = k.cyl("cuff", 0.089, 0.055, (s * 0.355, 0.055, 1.44), k.mat("MAT_Cuff", "plaster_cream", 0.6), verts=14)
+            cuff.rotation_euler = (0, math.radians(90), 0)
+            clothes.append(cuff)
     # trousers per leg (skinned; bend with knees) — span ankle(0.1) to hip(0.92)
     tkey = trouser if trouser != "auto" else ("charcoal" if role != "customer" else "wood_oak")
     for s in (-1, 1):

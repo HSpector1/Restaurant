@@ -3,7 +3,10 @@ extends Node3D
 const GEN := "res://assets/generated/%s.glb"
 const CLIP := {"idle": "Idle", "walk": "Walk", "sit": "Sitting_Idle", "reach": "PickUp_Table",
 	"eat": "Eat", "impatient": "Impatient", "seek": "SeekAttention", "sitenter": "Sitting_Enter",
-	"sitexit": "Sitting_Exit", "queue": "Idle", "carry": "ServeCarry", "hold": "CookHold"}
+	"sitexit": "Sitting_Exit", "queue": "Idle", "carry": "ServeCarry", "hold": "CookHold",
+	"checklist": "CheckList", "greet": "Greet", "gesture": "GestureDining", "apologetic": "Apologetic",
+	"tubhold": "TubHold", "tubcarry": "TubCarry", "wipe": "Wipe", "walkformal": "Walk_Formal",
+	"talk": "Idle_Talking", "jog": "Jog_Fwd", "kneel": "Fixing_Kneeling"}
 
 func _ready() -> void:
 	_warm()
@@ -11,6 +14,30 @@ func _ready() -> void:
 	var mode := _arg("mode", "lineup")
 	var clip := _arg("clip", "idle")
 	var cam := Camera3D.new(); add_child(cam); cam.current = true
+	if mode == "reel":
+		var ch := _arg("char", "CHAR_Hybrid_Host_Average")
+		var clips := _arg("clips", "idle,walk").split(",")
+		var x := -(clips.size() - 1) * 0.8
+		for cl in clips:
+			_spawn(ch, Vector3(x, 0, 0), CLIP.get(cl, "Idle")); _lab(cl, Vector3(x, 2.0, 0), Color("e8dcc2")); x += 1.6
+		cam.position = Vector3(0, 1.35, 1.6 + clips.size() * 0.9); cam.look_at(Vector3(0, 1.0, 0))
+		return
+	if mode == "family":
+		var fam := [["CHAR_Hybrid_Host_Average", "Host"], ["CHAR_Hybrid_Server_Average", "Server"],
+			["CHAR_Hybrid_Cook_Average", "Cook"], ["CHAR_Hybrid_Busser_Average", "Busser"],
+			["CHAR_Hybrid_Customer_V1", "Customer"]]
+		var fx := -3.2
+		for e in fam:
+			_spawn(e[0], Vector3(fx, 0, 0), "Idle"); _lab(e[1], Vector3(fx, 2.05, 0), Color("e8dcc2")); fx += 1.6
+		cam.position = Vector3(0, 1.4, 5.6); cam.look_at(Vector3(0, 0.95, 0))
+		return
+	if mode == "bodyline":
+		var pre := _arg("prefix", "CHAR_Hybrid_Host")
+		var bx := -1.8
+		for suf in ["_Average", "_Slim", "_Broad"]:
+			_spawn(pre + suf, Vector3(bx, 0, 0), CLIP.get(clip, "Idle")); _lab(suf.substr(1), Vector3(bx, 2.05, 0), Color("e8dcc2")); bx += 1.6
+		cam.position = Vector3(0, 1.35, 4.4); cam.look_at(Vector3(0, 1.0, 0))
+		return
 	if mode == "pop":
 		var chars := ["CHAR_Hybrid_Customer_V1", "CHAR_Hybrid_Customer_V2", "CHAR_Hybrid_Customer_V3",
 			"CHAR_Hybrid_Customer_V4", "CHAR_Hybrid_Customer_V5", "CHAR_Hybrid_Customer_V6"]

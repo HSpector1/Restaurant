@@ -1,0 +1,14 @@
+metric,Loop6_LOD0,Loop6_LOD1,Loop5_LOD0,note
+cast,host+busser+server+cook+6cust,same(LOD1 customers),server+cook+4cust,windowed real counters
+characters,10,10,6,character count
+active_skeletons,10,10,6,Skeleton3D nodes
+active_anim_players,10,10,6,AnimationPlayer nodes playing clips
+scene_triangles,166040,124808,99552,authoritative in-engine geometry (render-independent)
+lod1_reduction_pct,,24.8,,LOD1 vs LOD0 on the Loop6 cast
+draw_calls,590,589,350,RenderingServer counter
+primitives,338570,339058,206458,RenderingServer counter (single-frame)
+vram_mb,185.4,184.6,183.0,RenderingServer counter
+cpu_ms,0.203,0.204,0.186,viewport measured CPU
+gpu_ms,unavailable,unavailable,unavailable,HONEST: per-frame GPU time reads 0 offscreen; fps (65/85) is NOT a reliable benchmark headless
+warnings,glTF >4-joint-influence (benign),,,export-time normalization note only
+errors,none,none,none,no script/parse/runtime errors across captures

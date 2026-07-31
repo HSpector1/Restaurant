@@ -4,7 +4,9 @@ extends Node3D
 ## Args: --char --clip=carry|hold --prop=tray|tool --closeup=1 --ox/--oy/--oz --rx/--ry/--rz
 const GEN := "res://assets/generated/%s.glb"
 const CLIP := {"idle": "Idle", "walk": "Walk", "reach": "PickUp_Table", "sit": "Sitting_Idle",
-	"carry": "ServeCarry", "hold": "CookHold", "walkcarry": "WalkCarry", "eat": "Eat"}
+	"carry": "ServeCarry", "hold": "CookHold", "walkcarry": "WalkCarry", "eat": "Eat",
+	"checklist": "CheckList", "greet": "Greet", "gesture": "GestureDining", "apologetic": "Apologetic",
+	"tubhold": "TubHold", "tubcarry": "TubCarry", "wipe": "Wipe"}
 
 func _ready() -> void:
 	_warm()
@@ -17,14 +19,22 @@ func _ready() -> void:
 	var sk := _find(n, "Skeleton3D") as Skeleton3D
 	var ap := _find(n, "AnimationPlayer") as AnimationPlayer
 	if sk:
-		var socket := BoneAttachment3D.new(); socket.name = "SOCKET_hand_r"
-		sk.add_child(socket); socket.bone_name = "hand_r"
+		var bone := _arg("bone", "hand_r")
+		var socket := BoneAttachment3D.new(); socket.name = "SOCKET_" + bone
+		sk.add_child(socket); socket.bone_name = bone
 		var item: Node3D
 		var dox := "0.0"; var doy := "0.02"; var doz := "0.0"; var drx := "0"; var dry := "0"
 		if prop == "tool":
 			item = _tool(); doz = "0.06"
 		elif prop == "food":
 			item = _food(); dox = "0.0"; doy = "0.04"; doz = "0.10"
+		elif prop == "clipboard":
+			item = _clipboard(); doy = "0.06"; doz = "0.10"; drx = "-55"
+		elif prop == "cloth":
+			item = _cloth(); doy = "0.02"; doz = "0.06"
+		elif prop == "tub":
+			item = _tub(true)   # socketed to a torso bone (spine_02) via --bone=spine_02
+			dox = "0.0"; doy = "-0.18"; doz = "0.34"
 		else:
 			item = _tray(); doy = "0.03"; doz = "0.14"; drx = "-20"   # rest tray level, forward on the hand
 		item.position = Vector3(_f("ox", dox), _f("oy", doy), _f("oz", doz))
@@ -49,6 +59,35 @@ func _tray() -> Node3D:
 	var t := _box(Vector3(0.30, 0.02, 0.24), Color("cfd8e3")); g.add_child(t)
 	var plate := _cyl(0.07, 0.02, Color("f0efe9")); plate.position = Vector3(-0.06, 0.03, 0); g.add_child(plate)
 	var glass := _cyl(0.03, 0.09, Color("bfe0e8")); glass.position = Vector3(0.08, 0.06, 0.03); g.add_child(glass)
+	return g
+
+func _clipboard() -> Node3D:
+	var g := Node3D.new()
+	var board := _box(Vector3(0.19, 0.012, 0.25), Color("b98a52")); g.add_child(board)
+	var paper := _box(Vector3(0.15, 0.004, 0.20), Color("f4f1e8")); paper.position = Vector3(0, 0.009, 0.005); g.add_child(paper)
+	var clasp := _box(Vector3(0.07, 0.018, 0.025), Color("9aa0a6")); clasp.position = Vector3(0, 0.013, 0.10); g.add_child(clasp)
+	return g
+
+func _cloth() -> Node3D:
+	var g := Node3D.new()
+	var c := _box(Vector3(0.12, 0.018, 0.12), Color("dfe2e8")); g.add_child(c)
+	var fold := _box(Vector3(0.12, 0.012, 0.05), Color("cfd3da")); fold.position = Vector3(0, 0.014, 0.02); g.add_child(fold)
+	return g
+
+func _tub(loaded: bool) -> Node3D:
+	# open bus tub carried two-handed by its side handles; loaded => dirty dishes above the rim.
+	# ~0.5 m wide so the hands grip the end handles where the arms naturally hang.
+	var g := Node3D.new(); var col := Color("41454b")
+	var fl := _box(Vector3(0.50, 0.02, 0.27), col); fl.position = Vector3(0, -0.09, 0); g.add_child(fl)
+	for sx in [-1, 1]:
+		var w := _box(Vector3(0.02, 0.18, 0.27), col); w.position = Vector3(sx * 0.25, 0, 0); g.add_child(w)
+		var handle := _box(Vector3(0.05, 0.03, 0.12), Color("2b2e33")); handle.position = Vector3(sx * 0.275, 0.05, 0); g.add_child(handle)
+	for sz in [-1, 1]:
+		var w2 := _box(Vector3(0.50, 0.18, 0.02), col); w2.position = Vector3(0, 0, sz * 0.135); g.add_child(w2)
+	if loaded:
+		var p1 := _cyl(0.075, 0.02, Color("e8e4d8")); p1.position = Vector3(-0.12, 0.06, 0.02); g.add_child(p1)
+		var p2 := _cyl(0.065, 0.02, Color("ded9cc")); p2.position = Vector3(0.04, 0.05, -0.03); g.add_child(p2)
+		var gl := _cyl(0.028, 0.09, Color("bfe0e8")); gl.position = Vector3(0.14, 0.10, 0.05); g.add_child(gl)
 	return g
 
 func _food() -> Node3D:
