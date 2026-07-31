@@ -1,0 +1,372 @@
+@page "/"
+@implements IDisposable
+@inject GameState G
+<PageTitle>Mise — M1A graybox</PageTitle>
+
+@code {
+    static readonly Course[] Courses = { Course.Starter, Course.Main, Course.Dessert };
+    static readonly (Assignment a, string label)[] StationChoices = {
+        (Assignment.Cold,"Cold"), (Assignment.Saute,"Sauté"), (Assignment.Grill,"Grill"),
+        (Assignment.Pastry,"Pastry"), (Assignment.FrontOfHouse,"FOH"), (Assignment.Off,"Off") };
+    static readonly string[] SegAbbrev = { "V", "S", "E" };
+
+    const int FrameMs = 550;
+    int _frame = 0;
+    CancellationTokenSource? _cts;
+
+    protected override void OnInitialized() => G.Changed += OnChanged;
+    void OnChanged() => InvokeAsync(StateHasChanged);
+    public void Dispose() => G.Changed -= OnChanged;
+
+    async Task Open()
+    {
+        G.OpenRestaurant();
+        if (G.Current != GameState.Phase.Service) return;
+        await Animate();
+    }
+
+    async Task RunAgain() { G.PlayAgainSameNight(); if (G.Current == GameState.Phase.Service) await Animate(); }
+
+    async Task Animate()
+    {
+        _cts = new CancellationTokenSource();
+        var frames = G.Frames;
+        try
+        {
+            for (int i = 0; i < frames.Count; i++)
+            {
+                _frame = i;
+                StateHasChanged();
+                await Task.Delay(FrameMs, _cts.Token);
+            }
+        }
+        catch (OperationCanceledException) { }
+        _frame = Math.Max(0, frames.Count - 1);
+        G.ShowReport();
+    }
+
+    void Skip() => _cts?.Cancel();
+
+    static string Bar(int pct) => $"width:{Math.Clamp(pct, 0, 100)}%";
+    static string AppealBar(int appeal0to1000) => $"width:{Math.Clamp(appeal0to1000 / 10, 0, 100)}%";
+}
+
+@* ============================= PLAN ============================= *@
+@if (G.Current == GameState.Phase.Plan)
+{
+    <div class="markets">
+        <div class="section-label">1 · Choose a market</div>
+        <div class="market-cards">
+            @foreach (var s in G.Scenarios)
+            {
+                <button class="market-card @(s.Id == G.ScenarioId ? "sel" : "")" @onclick="() => G.SelectScenario(s.Id)">
+                    <div class="mc-name">@s.Name</div>
+                    <div class="mc-meta">~@s.ExpectedArrivals parties · @(s.ServiceMinutes) min</div>
+                    <div class="mc-mix">
+                        <span class="chip v">Value @(s.SegmentMixBp[0] / 100)%</span>
+                        <span class="chip s">Social @(s.SegmentMixBp[1] / 100)%</span>
+                        <span class="chip e">Enthusiast @(s.SegmentMixBp[2] / 100)%</span>
+                    </div>
+                    <div class="mc-note">@FirstSentence(s.Notes)</div>
+                </button>
+            }
+        </div>
+        <div class="presets">
+            <span class="dim">Quick start:</span>
+            @foreach (var p in G.Presets)
+            {
+                <button class="mini" @onclick="() => G.LoadPreset(p)">@p.Name</button>
+            }
+            <button class="mini ghost" @onclick="ClearPlan">Clear</button>
+        </div>
+    </div>
+
+    <div class="plan-grid">
+        <div class="build">
+            <div class="section-label">2 · Build the menu <span class="dim">(click a dish to add / remove; adjust its price)</span></div>
+            @foreach (var course in Courses)
+            {
+                <div class="course-row">
+                    <div class="course-name">@course</div>
+                    <div class="dish-cards">
+                        @foreach (var r in G.RecipesInCourse(course))
+                        {
+                            var on = G.OnMenu(r.Id);
+                            <div class="dish-card @(on ? "on" : "")">
+                                <button class="dish-toggle" @onclick="() => G.ToggleDish(r.Id)">
+                                    <span class="dish-name">@r.Name</span>
+                                    <span class="dish-sub">@GameState.StationLabel(r.Station) · @r.ActiveMinutes m</span>
+                                    <span class="appeal">
+                                        @for (int i = 0; i < 3; i++)
+                                        {
+                                            <span class="ab"><i style="@AppealBar(r.Appeal[i])"></i><em>@SegAbbrev[i]</em></span>
+                                        }
+                                    </span>
+                                </button>
+                                @if (on)
+                                {
+                                    <div class="price">
+                                        <button @onclick="() => G.NudgePrice(r.Id, -50)">−</button>
+                                        <span class="price-val">@GameState.Money(G.MenuPrices[r.Id])</span>
+                                        <button @onclick="() => G.NudgePrice(r.Id, 50)">+</button>
+                                        <span class="sug">sug @GameState.Money(r.SuggestedPriceCents)</span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            <div class="section-label">3 · Assign your crew <span class="dim">(each cook works one station; you need a server on FOH)</span></div>
+            <div class="staff-cards">
+                @foreach (var e in G.World.Employees)
+                {
+                    var cur = G.AssignmentOf(e.Id);
+                    <div class="staff-card @(cur != Assignment.Off ? "working" : "")">
+                        <div class="staff-name">@e.Name <span class="dim">@GameState.Money(e.WageCents)</span></div>
+                        <div class="staff-stats">spd @(e.SpeedBp / 100)% · skill @e.QualitySkill · FOH @e.FohSkill</div>
+                        <div class="station-btns">
+                            @foreach (var (a, label) in StationChoices)
+                            {
+                                <button class="sb @(cur == a ? "sel" : "")" @onclick="() => G.SetAssignment(e.Id, a)">@label</button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="section-label">4 · Set seating</div>
+            <div class="seating">
+                <button class="round" @onclick="() => G.NudgeSeats(-2)">−</button>
+                <input type="range" min="10" max="90" value="@G.Seats" @onchange="OnSeatSlider" />
+                <button class="round" @onclick="() => G.NudgeSeats(2)">+</button>
+                <span class="seat-count"><b>@G.Seats</b> seats</span>
+            </div>
+        </div>
+
+        <aside class="forecast">
+            <div class="section-label">Who you'll attract <span class="dim">(before you open)</span></div>
+            @if (G.Forecast is null)
+            {
+                <div class="empty-hint">Add at least one <b>main course</b> and put a server on <b>FOH</b> — then you'll see the crowd this plan pulls, before you commit.</div>
+            }
+            else
+            {
+                var f = G.Forecast;
+                <div class="attract">
+                    @foreach (var a in f.SegmentAttraction)
+                    {
+                        <div class="seg-row">
+                            <div class="seg-name">@a.Name</div>
+                            <div class="seg-bars">
+                                <div class="lbl">appeal</div>
+                                <div class="track"><span class="fill appeal-fill" style="@Bar(a.ConsiderationBp / 100)"></span></div>
+                                <div class="num">@GameState.Pct(a.ConsiderationBp)</div>
+                            </div>
+                            <div class="seg-bars">
+                                <div class="lbl">of crowd</div>
+                                <div class="track"><span class="fill mix-fill" style="@Bar(a.CompositionBp / 100)"></span></div>
+                                <div class="num">@GameState.Pct(a.CompositionBp)</div>
+                            </div>
+                            <div class="seg-counts">pool @a.PoolParties · ~<b>@a.Parties</b> arrive</div>
+                        </div>
+                    }
+                </div>
+                @foreach (var n in f.AttractionNotes)
+                {
+                    <div class="note">💡 @n</div>
+                }
+                <div class="foot-note">A segment you attract strongly can be a larger share of arrivals than its baseline pool — that is the plan pulling an outsized share, not an error.</div>
+
+                <div class="summary">
+                    <div class="sum-row"><span>Expected covers</span><b>@f.ExpectedCovers</b></div>
+                    <div class="sum-row"><span>Expected revenue</span><b>@GameState.Money(f.ExpectedRevenue)</b></div>
+                    <div class="sum-row big"><span>Expected profit</span><b class="@(f.ExpectedContribution.Cents >= 0 ? "pos" : "neg")">@GameState.Money(f.ExpectedContribution)</b></div>
+                    <div class="sum-range">likely @GameState.Money(f.ContributionLow) … @GameState.Money(f.ContributionHigh) · @GameState.Pct(f.ConfidenceBp) confidence (deliberately low)</div>
+                </div>
+
+                @if (!G.HasAnyMain)
+                {
+                    <div class="warn">⚠ No main course on the menu — customers can't order a meal.</div>
+                }
+                @if (!G.HasFoh)
+                {
+                    <div class="warn">⚠ No one on FOH — assign a server or no guests get seated.</div>
+                }
+            }
+
+            <button class="open-btn" disabled="@(!G.CanOpen)" @onclick="Open">Open Restaurant ▶</button>
+            @if (!G.CanOpen)
+            {
+                <div class="dim center">Need a menu with a main course and a FOH server to open.</div>
+            }
+        </aside>
+    </div>
+}
+
+@* ============================= SERVICE ============================= *@
+else if (G.Current == GameState.Phase.Service)
+{
+    var fr = G.Frames.Count > 0 ? G.Frames[Math.Min(_frame, G.Frames.Count - 1)] : new ServiceFrame(0, 0, 0, 0, 0);
+    var svcMin = G.Scenario.ServiceMinutes;
+    var shownSeats = Math.Min(G.Seats, 72);
+    <div class="service">
+        <div class="svc-top">
+            <div class="clock">Service — minute <b>@fr.TimeMin</b> / @svcMin</div>
+            <div class="rev">Revenue so far <b>@GameState.Money(fr.RevenueCents)</b></div>
+            <button class="mini" @onclick="Skip">Skip to results ▶▶</button>
+        </div>
+        <div class="timeline"><span style="@Bar(svcMin == 0 ? 0 : fr.TimeMin * 100 / svcMin)"></span></div>
+
+        <div class="room">
+            <div class="room-label">Dining room — <b>@fr.Seated</b> seated / @G.Seats · <b>@fr.Cooking</b> cooking</div>
+            <div class="seats">
+                @for (int i = 0; i < shownSeats; i++)
+                {
+                    <span class="seat @(i < fr.Seated ? "on" : "")"></span>
+                }
+            </div>
+            <div class="queue-label">Waiting at the door: <b>@fr.Queue</b></div>
+            <div class="queue">
+                @for (int i = 0; i < Math.Min(fr.Queue, 40); i++)
+                {
+                    <span class="q"></span>
+                }
+            </div>
+        </div>
+
+        <div class="feed">
+            @foreach (var line in G.Result!.ServiceLog.Take(_frame + 1).Reverse())
+            {
+                <div class="feed-line">@line</div>
+            }
+        </div>
+    </div>
+}
+
+@* ============================= REPORT ============================= *@
+else
+{
+    var r = G.Result!;
+    var f = G.Forecast;
+    <div class="report">
+        <div class="headline @(r.Profitable ? "profit" : "loss")">
+            <div class="hl-main">@(r.Profitable ? "Profit" : "Loss") <b>@GameState.Money(r.Contribution)</b></div>
+            <div class="hl-sub">@r.CoversServed covers served · satisfaction @r.OverallSatisfaction/1000 · @r.ServiceFailures botched dishes</div>
+        </div>
+
+        <div class="why">
+            <div class="why-tag">@GameState.CauseLabel(r.PrimaryLossCause)</div>
+            <div class="why-text">@r.BottleneckCause</div>
+        </div>
+
+        @if (f is not null)
+        {
+            <div class="cards2">
+                <div class="mini-card">
+                    <div class="mc-h">Covers</div>
+                    <div class="fa"><span>forecast</span><b>@f.ExpectedCovers</b></div>
+                    <div class="fa"><span>actual</span><b>@r.CoversServed</b></div>
+                </div>
+                <div class="mini-card">
+                    <div class="mc-h">Profit</div>
+                    <div class="fa"><span>forecast</span><b>@GameState.Money(f.ExpectedContribution)</b></div>
+                    <div class="fa"><span>actual</span><b class="@(r.Profitable ? "pos" : "neg")">@GameState.Money(r.Contribution)</b></div>
+                </div>
+            </div>
+        }
+
+        <div class="section-label">Where the guests went</div>
+        <div class="funnel">
+            <div class="fn attempted"><b>@r.DemandGenerated</b><span>came to the door</span></div>
+            <div class="fn served"><b>@r.PartiesServed</b><span>served (@r.CoversServed covers)</span></div>
+            <div class="fn lost"><b>@r.LostToCapacity</b><span>no seat</span></div>
+            <div class="fn lost"><b>@r.LostToWait</b><span>walked out waiting</span></div>
+            <div class="fn lost"><b>@r.LostToMenuFit</b><span>nothing to order</span></div>
+        </div>
+
+        <div class="section-label">Expected crowd vs. who actually came</div>
+        <div class="attract compact">
+            @foreach (var a in r.Attraction)
+            {
+                <div class="seg-row">
+                    <div class="seg-name">@a.Name</div>
+                    <div class="seg-bars">
+                        <div class="lbl">arrived</div>
+                        <div class="track"><span class="fill mix-fill" style="@Bar(a.CompositionBp / 100)"></span></div>
+                        <div class="num">@GameState.Pct(a.CompositionBp)</div>
+                    </div>
+                    <div class="seg-counts">@a.Parties arrived · appeal @GameState.Pct(a.ConsiderationBp)</div>
+                </div>
+            }
+        </div>
+
+        <div class="section-label">By dish</div>
+        <table class="dish-table">
+            <thead><tr><th>Dish</th><th>ord</th><th>served</th><th>failed</th><th>quality</th><th>revenue</th><th>profit</th></tr></thead>
+            <tbody>
+                @foreach (var d in r.Dishes)
+                {
+                    <tr>
+                        <td class="l">@d.Name</td><td>@d.Ordered</td><td>@d.Delivered</td><td>@d.Failed</td>
+                        <td>@d.AvgQuality</td><td>@GameState.Money(d.Revenue)</td>
+                        <td class="@(d.Contribution.Cents >= 0 ? "pos" : "neg")">@GameState.Money(d.Contribution)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="cards2">
+            <div class="panel">
+                <div class="section-label">How the crowd felt</div>
+                @foreach (var s in r.Segments.Where(s => s.Parties > 0))
+                {
+                    <div class="sat-row">
+                        <div class="sat-name">@s.Name <span class="dim">(@s.Covers covers)</span></div>
+                        <div class="track"><span class="fill sat-fill" style="@Bar(s.AvgSatisfaction / 10)"></span></div>
+                        <div class="num">@s.AvgSatisfaction</div>
+                    </div>
+                }
+            </div>
+            <div class="panel">
+                <div class="section-label">Kitchen pressure</div>
+                @foreach (var st in r.StationsOut.Where(st => st.Staff > 0 || st.DishesProduced > 0))
+                {
+                    <div class="sat-row">
+                        <div class="sat-name">@GameState.StationLabel(st.Id) <span class="dim">(@st.Staff cook@(st.Staff == 1 ? "" : "s"))</span></div>
+                        <div class="track"><span class="fill util-fill" style="@Bar(st.UtilizationBp / 100)"></span></div>
+                        <div class="num">@GameState.Pct(st.UtilizationBp)</div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="report-actions">
+            <button class="open-btn ghost" @onclick="G.Revise">↩ Revise the plan</button>
+            <button class="open-btn" @onclick="RunAgain">▶ Run this plan again</button>
+        </div>
+        <div class="dim center">Same seed each run, so any change in the result comes from what <b>you</b> changed. (seed @G.Seed)</div>
+    </div>
+}
+
+@code {
+    void ClearPlan()
+    {
+        G.MenuPrices.Clear();
+        G.Assignments.Clear();
+        G.SetSeats(40);
+        G.Recompute();
+    }
+
+    void OnSeatSlider(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var n)) G.SetSeats(n);
+    }
+
+    static string FirstSentence(string notes)
+    {
+        var i = notes.IndexOf('.');
+        return i > 0 ? notes[..(i + 1)] : notes;
+    }
+}

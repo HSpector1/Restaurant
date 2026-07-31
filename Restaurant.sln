@@ -19,6 +19,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RestaurantSim.Determinism.T
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RestaurantSim.Scenario.Tests", "tests\RestaurantSim.Scenario.Tests\RestaurantSim.Scenario.Tests.csproj", "{DD4ECF63-0452-420F-A364-B8355014B761}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RestaurantSim.App", "src\RestaurantSim.App\RestaurantSim.App.csproj", "{0C3315AD-B560-4622-A773-C9F5233BB202}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -52,6 +54,10 @@ Global
 		{DD4ECF63-0452-420F-A364-B8355014B761}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{DD4ECF63-0452-420F-A364-B8355014B761}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{DD4ECF63-0452-420F-A364-B8355014B761}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0C3315AD-B560-4622-A773-C9F5233BB202}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0C3315AD-B560-4622-A773-C9F5233BB202}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0C3315AD-B560-4622-A773-C9F5233BB202}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0C3315AD-B560-4622-A773-C9F5233BB202}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{76FDF7CF-8D13-4276-BD40-F7C40FBEA33B} = {7A4E9898-B55F-4C7F-A8B5-E3F3AAF7D1FB}
@@ -60,5 +66,6 @@ Global
 		{85D535DB-22A5-4739-9CFD-F39EA4449ED7} = {F5189331-BA8E-459C-AFE2-96DFBEF12582}
 		{286BD256-4FE4-4E75-B075-A9E5916827BF} = {F5189331-BA8E-459C-AFE2-96DFBEF12582}
 		{DD4ECF63-0452-420F-A364-B8355014B761} = {F5189331-BA8E-459C-AFE2-96DFBEF12582}
+		{0C3315AD-B560-4622-A773-C9F5233BB202} = {7A4E9898-B55F-4C7F-A8B5-E3F3AAF7D1FB}
 	EndGlobalSection
 EndGlobal
