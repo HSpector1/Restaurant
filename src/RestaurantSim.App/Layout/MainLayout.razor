@@ -1,4 +1,5 @@
 @inherits LayoutComponentBase
+@inject HttpClient Http
 <div class="shell">
     <header class="app-header">
         <div class="brand">🍽 <b>Mise</b> <span class="tag">M1A graybox</span></div>
@@ -8,13 +9,23 @@
         <ErrorBoundary>
             <ChildContent>@Body</ChildContent>
             <ErrorContent Context="ex">
-                <pre style="color:#f87171;white-space:pre-wrap;padding:12px;border:1px solid #f87171;border-radius:8px">DIAGNOSTIC — @ex.GetType().FullName
-@ex.Message
-@ex.StackTrace</pre>
+                <pre style="color:#f87171;white-space:pre-wrap;padding:12px;border:1px solid #f87171;border-radius:8px">Something went wrong rendering this view.
+@ex.GetType().FullName: @ex.Message</pre>
             </ErrorContent>
         </ErrorBoundary>
     </main>
     <footer class="app-footer">
-        Playable graybox over the frozen M0 sim (deterministic). No final art — the loop is the point.
+        <div>Playable graybox over the frozen M0 sim (deterministic). No final art — the loop is the point.</div>
+        <div class="build-id">M1A Graybox · Commit @_info.Commit · Core baseline @_info.CoreBaseline · Seed @_info.Seed · built @_info.Built</div>
     </footer>
 </div>
+
+@code {
+    private BuildInfo _info = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { _info = await Http.GetFromJsonAsync<BuildInfo>("build-info.json") ?? new BuildInfo(); }
+        catch { /* keep the dev default if the stamp is absent */ }
+    }
+}

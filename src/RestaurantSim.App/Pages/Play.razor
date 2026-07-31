@@ -18,14 +18,23 @@
     void OnChanged() => InvokeAsync(StateHasChanged);
     public void Dispose() => G.Changed -= OnChanged;
 
+    bool _busy;   // guards against double-click Open / overlapping playback (never changes sim results)
+
     async Task Open()
     {
-        G.OpenRestaurant();
-        if (G.Current != GameState.Phase.Service) return;
-        await Animate();
+        if (_busy || G.Current != GameState.Phase.Plan) return;
+        _busy = true;
+        try { G.OpenRestaurant(); if (G.Current == GameState.Phase.Service) await Animate(); }
+        finally { _busy = false; }
     }
 
-    async Task RunAgain() { G.PlayAgainSameNight(); if (G.Current == GameState.Phase.Service) await Animate(); }
+    async Task RunAgain()
+    {
+        if (_busy || G.Current != GameState.Phase.Report) return;
+        _busy = true;
+        try { G.PlayAgainSameNight(); if (G.Current == GameState.Phase.Service) await Animate(); }
+        finally { _busy = false; }
+    }
 
     async Task Animate()
     {
@@ -218,6 +227,7 @@ else if (G.Current == GameState.Phase.Service)
             <button class="mini" @onclick="Skip">Skip to results ▶▶</button>
         </div>
         <div class="timeline"><span style="@Bar(svcMin == 0 ? 0 : fr.TimeMin * 100 / svcMin)"></span></div>
+        <div class="dim center" style="margin:-6px 0 12px;font-size:11.5px">Replay of the committed service (deterministic, summarized) — the plan is locked; the report below is the authoritative result.</div>
 
         <div class="room">
             <div class="room-label">Dining room — <b>@fr.Seated</b> seated / @G.Seats · <b>@fr.Cooking</b> cooking</div>
@@ -346,7 +356,7 @@ else
             <button class="open-btn ghost" @onclick="G.Revise">↩ Revise the plan</button>
             <button class="open-btn" @onclick="RunAgain">▶ Run this plan again</button>
         </div>
-        <div class="dim center">Same seed each run, so any change in the result comes from what <b>you</b> changed. (seed @G.Seed)</div>
+        <div class="dim center">Same seed each run, so any change in the result comes from what <b>you</b> changed. (seed @G.Seed · authoritative run checksum <span class="mono">@($"{r.Checksum:X16}")</span>)</div>
     </div>
 }
 
