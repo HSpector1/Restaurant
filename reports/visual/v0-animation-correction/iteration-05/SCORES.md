@@ -1,4 +1,12 @@
-# Loop 5 — SCORES (final, honest, not inflated)
+# Loop 5 — SCORES
+
+> **UPDATE (targeted remediation — see `remediation/REMEDIATION.md`):** the three sub-bar gates
+> were remediated and independently re-reviewed. **Prop interaction 3.5 → 4.3**, **customer action
+> readability 3.5 → 4.2**, **style compatibility 3.5 → 4.4** — all now clear their bars, with no
+> regression in sitting / deformation / LOD / Godot / reproducibility. The table below is the
+> ORIGINAL 89aed1f state, retained for the record.
+
+# Loop 5 — SCORES (original 89aed1f state, honest, not inflated)
 
 Scores are the independent critics' post-refinement numbers. Where an item is below its bar it
 is marked ✗ and left below its bar — no rounding up to pass.

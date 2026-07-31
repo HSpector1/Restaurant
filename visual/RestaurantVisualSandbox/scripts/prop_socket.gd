@@ -3,7 +3,8 @@ extends Node3D
 ## fist) to hand_r via BoneAttachment3D so the prop tracks the hand and sits in the grip.
 ## Args: --char --clip=carry|hold --prop=tray|tool --closeup=1 --ox/--oy/--oz --rx/--ry/--rz
 const GEN := "res://assets/generated/%s.glb"
-const CLIP := {"idle": "Idle", "walk": "Walk", "reach": "PickUp_Table", "sit": "Sitting_Idle", "carry": "ServeCarry", "hold": "CookHold"}
+const CLIP := {"idle": "Idle", "walk": "Walk", "reach": "PickUp_Table", "sit": "Sitting_Idle",
+	"carry": "ServeCarry", "hold": "CookHold", "walkcarry": "WalkCarry", "eat": "Eat"}
 
 func _ready() -> void:
 	_warm()
@@ -18,9 +19,16 @@ func _ready() -> void:
 	if sk:
 		var socket := BoneAttachment3D.new(); socket.name = "SOCKET_hand_r"
 		sk.add_child(socket); socket.bone_name = "hand_r"
-		var item := _tool() if prop == "tool" else _tray()
-		item.position = Vector3(_f("ox", "0.0"), _f("oy", "0.02"), _f("oz", "0.0"))
-		item.rotation_degrees = Vector3(_f("rx", "0"), _f("ry", "0"), _f("rz", "0"))
+		var item: Node3D
+		var dox := "0.0"; var doy := "0.02"; var doz := "0.0"; var drx := "0"; var dry := "0"
+		if prop == "tool":
+			item = _tool(); doz = "0.06"
+		elif prop == "food":
+			item = _food(); dox = "0.0"; doy = "0.04"; doz = "0.10"
+		else:
+			item = _tray(); doy = "0.03"; doz = "0.14"; drx = "-20"   # rest tray level, forward on the hand
+		item.position = Vector3(_f("ox", dox), _f("oy", doy), _f("oz", doz))
+		item.rotation_degrees = Vector3(_f("rx", drx), _f("ry", dry), _f("rz", "0"))
 		socket.add_child(item)
 	if ap:
 		var real := clip
@@ -42,6 +50,18 @@ func _tray() -> Node3D:
 	var plate := _cyl(0.07, 0.02, Color("f0efe9")); plate.position = Vector3(-0.06, 0.03, 0); g.add_child(plate)
 	var glass := _cyl(0.03, 0.09, Color("bfe0e8")); glass.position = Vector3(0.08, 0.06, 0.03); g.add_child(glass)
 	return g
+
+func _food() -> Node3D:
+	# a fork held in the hand with a food morsel on the tines — makes "eating" unambiguous
+	var g := Node3D.new()
+	var handle := _cyl(0.008, 0.16, Color("d8d8dc")); handle.rotation_degrees = Vector3(90, 0, 0); g.add_child(handle)
+	var tines := _box(Vector3(0.03, 0.006, 0.05), Color("d8d8dc")); tines.position = Vector3(0, 0, 0.10); g.add_child(tines)
+	var morsel := _sphere(0.022, Color("b5651d")); morsel.position = Vector3(0, 0.02, 0.11); g.add_child(morsel)
+	return g
+
+func _sphere(r: float, c: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = r; sm.height = r * 2.0; mi.mesh = sm
+	var m := StandardMaterial3D.new(); m.albedo_color = c; mi.material_override = m; return mi
 
 func _tool() -> Node3D:
 	# a spatula/ladle: a thin handle held THROUGH the fist + a head at the end

@@ -1,6 +1,12 @@
 # Loop 5 — DECISION
 
-## Verdict: **Conditional-Pass**
+> **UPDATE after targeted remediation (`remediation/REMEDIATION.md`):** the three carried-forward
+> gates were fixed and independently re-reviewed — prop interaction **4.3**, action readability
+> **4.2**, style compatibility **4.4**, all ≥ bar, no regression. With those cleared, **Loop 5 now
+> meets all gate thresholds (Pass).** The original Conditional-Pass rationale below is retained for
+> the record. Loop 6 remains not-yet-authorized pending owner sign-off.
+
+## Verdict (original 89aed1f): **Conditional-Pass**
 
 ## Action: **Defer** (do not auto-authorize Loop 6; owner decides whether to accept the 3.5s or
 require the carried-forward fixes first)

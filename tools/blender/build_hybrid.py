@@ -101,15 +101,53 @@ def author_from(arm, name, base_sub, specs):
             pb.keyframe_insert("rotation_quaternion", frame=f)
     return new
 
+# right-arm carry pose shared by ServeCarry (standing) and WalkCarry (walking) so the tray
+# sits in the same place in both. Firmer curl so the fingers wrap the tray edge.
+SERVE_ARM = {"upperarm_r": (42, 0, 12), "lowerarm_r": (0, 0, -95)}
+SERVE_GRIP = 27
+
+def author_walkcarry(arm):
+    """Walk with the right arm PINNED in the carry pose (legs/torso keep the walk motion).
+    Bakes every bone per frame: non-acting bones follow Walk; the carry arm holds fixed."""
+    idle = _find_action("Idle"); walk = _find_action("Walk")
+    if idle is None or walk is None:
+        print("WARN walkcarry missing base"); return
+    if arm.animation_data is None:
+        arm.animation_data_create()
+    # fixed carry pose for the right arm, sampled from Idle + the serve deltas
+    arm.animation_data.action = idle
+    bpy.context.scene.frame_set(int(idle.frame_range[0]) + 3); bpy.context.view_layer.update()
+    fixed = {}
+    armspec = dict(SERVE_ARM); armspec.update(_fingers_curl(SERVE_GRIP))
+    for b, delta in armspec.items():
+        if b in arm.pose.bones:
+            dm = Euler([math.radians(x) for x in delta], 'XYZ').to_matrix().to_4x4()
+            fixed[b] = arm.pose.bones[b].matrix_basis.copy() @ dm
+    f0 = int(walk.frame_range[0]); f1 = int(walk.frame_range[1])
+    new = bpy.data.actions.new("WalkCarry")
+    for f in range(f0, f1 + 1):
+        arm.animation_data.action = walk
+        bpy.context.scene.frame_set(f); bpy.context.view_layer.update()
+        pose = {pb.name: pb.matrix_basis.copy() for pb in arm.pose.bones}
+        for b, m in fixed.items():
+            pose[b] = m
+        arm.animation_data.action = new
+        for pb in arm.pose.bones:
+            pb.rotation_mode = 'QUATERNION'; pb.matrix_basis = pose[pb.name]
+            pb.keyframe_insert("rotation_quaternion", frame=f)
+            if pb.name in ("root", "pelvis"):
+                pb.keyframe_insert("location", frame=f)
+    return new
+
 def add_action_clips(arm, role):
     if role in ("server", "cook"):
         # standing carry: right forearm swings forward, elbow bends, fingers curl to grip.
-        # Server carries a TRAY on a cupped/supporting hand (light curl); cook grips a
+        # Server carries a TRAY on a supporting hand (fingers wrap the edge); cook grips a
         # cylindrical TOOL in a closed fist (tight curl around a handle).
         if role == "server":
-            grip = _fingers_curl(18)  # cupped support under a flat tray
-            specs = {"upperarm_r": [(1, (62, 0, 4)), (48, (62, 0, 4))],
-                     "lowerarm_r": [(1, (0, 0, -70)), (48, (0, 0, -70))],
+            grip = _fingers_curl(SERVE_GRIP)
+            specs = {"upperarm_r": [(1, SERVE_ARM["upperarm_r"]), (48, SERVE_ARM["upperarm_r"])],
+                     "lowerarm_r": [(1, SERVE_ARM["lowerarm_r"]), (48, SERVE_ARM["lowerarm_r"])],
                      "spine_02": [(1, (3, 0, 0)), (48, (3, 0, 0))]}
         else:
             grip = _fingers_curl(48)  # closed fist around a tool handle
@@ -119,6 +157,8 @@ def add_action_clips(arm, role):
         for b, r in grip.items():
             specs[b] = [(1, r), (48, r)]
         author_from(arm, "ServeCarry" if role == "server" else "CookHold", "Idle", specs)
+        if role == "server":
+            author_walkcarry(arm)
     if role == "customer":
         grip = _fingers_curl(34)
         # Eat: seated; right hand rises all the way TO THE MOUTH, holds, returns. Peak early
@@ -157,18 +197,28 @@ def build(role, body, skin_key, hair_key, palette, ual, outdir, lod, outfit, nam
     for m in meshes:
         m.scale = (scale, scale, 1.0)
     top_key = PALETTES.get(palette, "server_blue")
+    # ---- garment (remediation): a body-HUGGING shirt that wraps shoulders + connects to the
+    # arms via short skinned sleeves, instead of a wide flat floating slab with bare shoulders.
+    garment_key = "chef_white" if role == "cook" else top_key
+    gm = k.mat("MAT_Garment", garment_key, 0.6)
     clothes = []
+    # torso: hip(0.155) -> chest(0.185) taper, hugs the ~0.18 body; extends down to the
+    # trouser waist (0.92) so there is no bare-midriff gap; smooth-shaded
+    clothes.append(k.cyl("torso", 0.16, 0.62, (0, 0.005, 0.86), gm, base=True, verts=24, r2=0.185))
+    # rounded shoulder caps + short sleeves (skinned -> deform with the arms)
+    for s in (-1, 1):
+        clothes.append(k.sphere("shoulder", 0.095, (s * 0.185, 0.03, 1.452), gm))
+        sl = k.cyl("sleeve", 0.084, 0.20, (s * 0.27, 0.055, 1.44), gm, verts=14)
+        sl.rotation_euler = (0, math.radians(90), 0)   # lay the sleeve along the T-pose arm (X)
+        clothes.append(sl)
+    # neckline / collar ring
+    ck = "chef_white" if role == "cook" else "plaster_cream"
+    clothes.append(k.cyl("collar", 0.115, 0.055, (0, 0.01, 1.45), k.mat("MAT_Collar", ck, 0.7), base=True, verts=20, r2=0.10))
+    # crew aprons over the torso
     if role == "server":
-        clothes += [k.cyl("top", 0.20, 0.40, (0, 0, 1.26), k.mat("MAT_Top", top_key, 0.7), verts=20, r2=0.17),
-                    k.box("apron", (0.30, 0.03, 0.46), (0, 0.16, 0.98), k.mat("MAT_Apron", "apron_white", 0.85), bevel=0.02)]
+        clothes.append(k.box("apron", (0.24, 0.03, 0.42), (0, 0.155, 0.98), k.mat("MAT_Apron", "apron_white", 0.85), bevel=0.02))
     elif role == "cook":
-        clothes += [k.cyl("coat", 0.21, 0.44, (0, 0, 1.28), k.mat("MAT_Coat", "chef_white", 0.7), verts=20, r2=0.18),
-                    k.box("apron", (0.30, 0.03, 0.44), (0, 0.16, 0.94), k.mat("MAT_Apron", "apron_white", 0.85), bevel=0.02)]
-    else:  # customer — casual: a jacket/tee (wider, no apron) + collar, distinct silhouette
-        base = "a" if outfit == "a" else "b"
-        clothes += [k.cyl("jacket", 0.225, 0.46, (0, 0, 1.24), k.mat("MAT_Jkt", top_key, 0.65), verts=20, r2=0.2)]
-        if base == "a":
-            clothes += [k.cyl("collar", 0.14, 0.08, (0, 0, 1.46), k.mat("MAT_Collar", "plaster_cream", 0.7), verts=16)]
+        clothes.append(k.box("apron", (0.24, 0.03, 0.40), (0, 0.155, 0.96), k.mat("MAT_Apron", "apron_white", 0.85), bevel=0.02))
     # trousers per leg (skinned; bend with knees) — span ankle(0.1) to hip(0.92)
     tkey = trouser if trouser != "auto" else ("charcoal" if role != "customer" else "wood_oak")
     for s in (-1, 1):
