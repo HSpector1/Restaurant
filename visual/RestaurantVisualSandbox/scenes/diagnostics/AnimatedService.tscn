@@ -1,0 +1,4 @@
+[gd_scene load_steps=2 format=3 uid="uid://bv0animsvc01"]
+[ext_resource type="Script" path="res://scripts/animated_service.gd" id="1"]
+[node name="AnimatedService" type="Node3D"]
+script = ExtResource("1")

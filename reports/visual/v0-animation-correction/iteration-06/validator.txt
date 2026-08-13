@@ -1,0 +1,54 @@
+LOOP 6 — VALIDATOR / REPRODUCIBILITY
+====================================
+Godot 4.7.1-stable (Forward+/Metal, Apple M3 Max). Blender 5.2.0 LTS headless Python.
+Deterministic from seed params. No Math.random. Raw Quaternius UAL mesh git-ignored (CC0); only
+customized derivatives committed. NO production AI / pathfinding / seating logic / authoritative table
+availability — all choreography is a scripted snapshot.
+
+NEW COMMITTED CHARACTERS (joints / clips / tris)
+  CHAR_Hybrid_Host_{Average,Slim,Broad}     65  47  ~16,647   (+CheckList,Greet,GestureDining,Apologetic)
+  CHAR_Hybrid_Busser_{Average,Slim,Broad}   65  46  ~16,755   (+TubHold,TubCarry,Wipe)
+  (server/cook/customer GLBs unchanged from the accepted Loop-5 remediation)
+
+BUILD A HOST / BUSSER
+  BL=/Applications/Blender.app/Contents/MacOS/Blender
+  UAL=visual/RestaurantVisualSandbox/placeholders/_assetlab/UAL1_Standard.glb   # git-ignored
+  $BL --background --python tools/blender/build_hybrid.py -- --ual $UAL \
+      --out visual/RestaurantVisualSandbox/assets/generated \
+      --role host   --body average --skin skin_2 --hair hair_dark  --palette teal
+  $BL --background --python tools/blender/build_hybrid.py -- --ual $UAL --out ... \
+      --role busser --body average --skin skin_1 --hair hair_brown --palette green
+
+RE-RENDER EVIDENCE (Godot windowed capture; run editor reimport after any GLB rebuild)
+  G=~/.local/opt/godot/Godot.app/Contents/MacOS/Godot ; P=visual/RestaurantVisualSandbox
+  $G --path $P --editor --quit --headless           # REQUIRED reimport
+  cap(){ $G --path $P res://scenes/diagnostics/Capture.tscn -- --scene="$1" --out="$PWD/$2" --w=1500 --h=850 --wait=40 "${@:3}"; }
+  cap res://scenes/diagnostics/HybridReview.tscn  role-family.png --mode=family
+  cap res://scenes/diagnostics/HybridReview.tscn  host-reel.png   --mode=reel --char=CHAR_Hybrid_Host_Average --clips=checklist,greet,gesture,apologetic
+  cap res://scenes/diagnostics/TableStates.tscn   states.png
+  cap res://scenes/diagnostics/HostTurnover.tscn  overview.png --scenario=overload --hud=off --cam=overview
+  # HUD layers:  --hud=presentation | --hud=readability   (default off = physical scene only)
+  # scenarios:   --scenario=healthy | overload      cameras: --cam=overview|host|turn
+
+RECORDINGS (windowed movie writer; engine flags BEFORE the scene, user args after --)
+  $G --path $P --write-movie /tmp/x.avi --fixed-fps 30 res://scenes/diagnostics/HostTurnover.tscn -- \
+      --scenario=overload --hud=off --cam=overview --rec=1
+  ffmpeg -y -i /tmp/x.avi -vf scale=1000:-2 -c:v libx264 -pix_fmt yuv420p out.mp4
+
+PERFORMANCE (windowed; real geometry counts; NOT process-delta)
+  $G --path $P res://scenes/diagnostics/MiniPerf.tscn -- --cast=loop6 --lod=0 --out=/tmp/p.csv
+  Loop6 (host+busser+server+cook+6cust, 10 skeletons): LOD0 166,040 tris / 590 draw calls / 185.4 MB;
+  LOD1 124,808 tris (-24.8%). Loop5 (6): 99,552 / 350. Per-char cost ~16.6k both loops.
+  gpu_ms unavailable offscreen (fps 65/85 not a reliable benchmark) — geometry counts are authoritative.
+
+NEW FILES THIS LOOP
+  scripts: host_turnover.gd, table_states.gd, carry_rec.gd(from L5), + prop_socket/hybrid_review/mini_perf
+           extensions (clipboard/cloth/tub props, bone arg; reel/family/bodyline modes; loop6 cast).
+  scenes/diagnostics: HostTurnover.tscn, TableStates.tscn
+  build_hybrid.py: host+busser roles (vest/tie, utility apron/cuffs), author_pinned_walk, TUB_ARMS, host+busser clips.
+
+KNOWN-GOOD PITFALL NOTES (still apply)
+  * After any GLB rebuild, run the Godot editor reimport before capture.
+  * GDScript strict mode: annotate types for any var inferred from Dictionary/Array-index (Variant),
+    and avoid unused vars (warnings are errors).
+  * --write-movie / --fixed-fps are ENGINE args (before the scene path); scene args go after `--`.
